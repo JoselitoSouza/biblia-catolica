@@ -131,6 +131,15 @@ button:active:not(:disabled) { transform: scale(.97); }
 .btn-favorito[aria-pressed="true"] { background: transparent; color: var(--ouro); }
 .btn-favorito[aria-pressed="true"] svg path { fill: currentColor; }
 .btn-icone .rotulo { display: none; }
+/* Logado: o nome (parte do e-mail antes do @) aparece ao lado do bonequinho, também no celular. */
+.btn-conta.logado { background: var(--acento-suave); color: var(--acento); padding: .3rem .7rem .3rem .55rem; min-width: 0; flex: 0 1 auto; gap: .3rem; }
+.btn-conta.logado svg { flex: none; }
+.btn-conta.logado .rotulo { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* No celular a referência (ex.: João 3) tem prioridade; o nome encolhe com reticências se faltar espaço. */
+.topo .btn-ref { flex: 0 0 auto; }
+.ref-longa { display: none; }
+.topo-acoes { flex: none; }
+.topo-acoes .btn-icone { min-width: 40px; padding: .3rem .3rem; }
 
 /* Menu principal: barra flutuante no rodapé (celular) */
 .menu {
@@ -371,6 +380,10 @@ button:active:not(:disabled) { transform: scale(.97); }
   .topo { padding-left: 1rem; padding-right: 1rem; gap: .5rem; }
   .titulo-tela { display: none; }
   .btn-icone .rotulo { display: inline; }
+  .btn-conta.logado .rotulo { max-width: 12rem; }
+  .ref-longa { display: inline; }
+  .ref-curta { display: none; }
+  .topo-acoes .btn-icone { min-width: 44px; padding: .3rem .8rem; }
   .btn-icone { padding: .3rem .8rem; }
   .btn-ref { max-width: 18rem; }
   .menu {

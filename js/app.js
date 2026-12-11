@@ -345,7 +345,8 @@
     (destaques[`${atual.id}.${atual.cap}`] || []).forEach((n) => spans(n).forEach((s) => s.classList.add('destacado')));
 
     document.title = `${nomeCap(alvo.id, alvo.cap)} — Bíblia Sagrada`;
-    $('#ref-atual').textContent = nomeCap(alvo.id, alvo.cap);
+    $('#ref-longa').textContent = nomeCap(alvo.id, alvo.cap);
+    $('#ref-curta').textContent = `${livro.abrev} ${alvo.cap}`; // no celular, a abreviatura deixa espaço para o nome da conta
     $('#btn-livros').setAttribute('aria-label', `${nomeCap(alvo.id, alvo.cap)}. Escolher livro e capítulo`);
     atualizarBotaoFavorito();
     listarFavoritos();
@@ -654,7 +655,8 @@
     $('#conta-logado').hidden = !(sb && usuario && !novaSenha);
     $('#form-entrar').hidden = !(sb && !usuario);
     $('#conta-email').textContent = usuario ? usuario.email : '';
-    $('#rot-conta').textContent = usuario ? 'Conta' : 'Entrar';
+    $('#rot-conta').textContent = usuario ? String(usuario.email || 'Conta').split('@')[0] : 'Entrar';
+    $('#btn-conta').classList.toggle('logado', !!usuario);
     $('#btn-conta').setAttribute('aria-label', usuario ? `Conta: ${usuario.email}` : 'Entrar na conta');
     listarFavoritos();
   }
