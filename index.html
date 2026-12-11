@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f6f2ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121110" media="(prefers-color-scheme: dark)">
+<title>Bíblia Sagrada</title>
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<a class="pular" id="pular" href="#inicio">Pular para o conteúdo</a>
+
+<header class="topo">
+  <nav class="menu" aria-label="Menu principal">
+    <a href="#/" id="menu-inicio">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+      <span>Início</span>
+    </a>
+    <a href="#/biblia" id="menu-biblia">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path d="M6 3h12v18H6a2 2 0 01-2-2V5a2 2 0 012-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M11 7v8M8 10h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Bíblia</span>
+    </a>
+    <a href="#/liturgia" id="menu-liturgia" aria-label="Liturgia Diária">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><rect x="4" y="5" width="16" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 9.5h16M8 3v4M16 3v4M12 12v5M10 14h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Liturgia<span class="menu-longo"> Diária</span></span>
+    </a>
+  </nav>
+  <span id="titulo-tela" class="titulo-tela">Início</span>
+  <button type="button" id="btn-livros" class="btn-ref" aria-haspopup="dialog">
+    <span id="ref-atual">Bíblia Sagrada</span>
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+  <div class="topo-acoes" id="topo-acoes">
+    <button type="button" id="btn-favorito" class="btn-icone btn-favorito" aria-pressed="false">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+      <span class="rotulo" id="rot-favorito">Favoritar</span>
+    </button>
+    <button type="button" id="btn-ouvir" class="btn-icone" aria-pressed="false">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span class="rotulo">Ouvir</span>
+    </button>
+    <button type="button" id="btn-ajustes" class="btn-icone" aria-haspopup="dialog">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><text x="2" y="18" font-size="13" font-weight="700" fill="currentColor" font-family="Georgia,serif">A</text><text x="11" y="18" font-size="19" font-weight="700" fill="currentColor" font-family="Georgia,serif">A</text></svg>
+      <span class="rotulo">Leitura</span>
+    </button>
+  </div>
+  <button type="button" id="btn-conta" class="btn-icone btn-conta" aria-haspopup="dialog">
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 20c1.5-4 4.5-5.5 8-5.5s6.500 1.500 8 5.500" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <span class="rotulo" id="rot-conta">Entrar</span>
+  </button>
+</header>
+
+<div id="barra-audio" class="barra-audio" hidden role="region" aria-label="Leitura em voz alta">
+  <button type="button" id="audio-pausa">Pausar</button>
+  <button type="button" id="audio-parar">Parar</button>
+  <span id="audio-estado" aria-live="polite"></span>
+</div>
+
+<main id="inicio" class="inicio" tabindex="-1" hidden>
+  <header class="heroi">
+    <p id="inicio-data" class="sobrelinha"></p>
+    <h1 id="saudacao">Bem-vindo</h1>
+    <p class="inicio-sub">A Palavra de Deus e a liturgia da Igreja, todos os dias.</p>
+  </header>
+  <ul class="inicio-menu">
+    <li><a href="#/biblia" id="cartao-biblia" class="cartao cartao-destaque">
+      <span class="cartao-icone" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28"><path d="M6 3h12v18H6a2 2 0 01-2-2V5a2 2 0 012-2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M11 7v8M8 10h6" stroke="currentColor" stroke-width="1.600" stroke-linecap="round"/></svg></span>
+      <span class="cartao-texto"><strong>Bíblia Sagrada</strong><span id="cartao-biblia-sub">Os 73 livros da Bíblia católica</span></span>
+      <svg class="cartao-seta" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a></li>
+    <li><a href="#/liturgia" class="cartao">
+      <span class="cartao-icone" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28"><rect x="4" y="5" width="16" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 9.5h16M8 3v4M16 3v4M12 12v5M10 14h4" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/></svg></span>
+      <span class="cartao-texto"><strong>Liturgia Diária</strong><span id="cartao-liturgia-sub">Leituras e orações da missa de hoje</span></span>
+      <svg class="cartao-seta" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a></li>
+  </ul>
+</main>
+
+<main id="liturgia" class="liturgia" tabindex="-1" hidden>
+  <h1>Liturgia Diária</h1>
+  <div class="lit-data">
+    <label for="lit-campo-data">Data da liturgia</label>
+    <div class="lit-data-linha">
+      <input type="date" id="lit-campo-data" aria-describedby="lit-semana">
+      <span id="lit-semana" class="lit-semana"></span>
+      <button type="button" id="lit-hoje" class="btn-secundario" hidden>Voltar para hoje</button>
+    </div>
+  </div>
+  <div id="lit-corpo"></div>
+  <footer class="rodape">
+    <p>Textos litúrgicos obtidos do serviço público liturgia.up.railway.app.</p>
+  </footer>
+</main>
+
+<div id="biblia" class="biblia" hidden>
+<aside id="lateral" class="lateral" aria-label="Capítulos favoritos">
+  <button type="button" id="btn-lateral" class="btn-lateral" aria-expanded="true" aria-controls="lateral-conteudo">
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z" fill="currentColor"/></svg>
+    <span class="lat-rotulo">Favoritos</span>
+    <span id="fav-qtd" class="fav-qtd">0</span>
+    <svg class="lat-seta" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+  <div id="lateral-conteudo" class="lateral-conteudo">
+    <div id="fav-login" hidden>
+      <p class="dica">Os favoritos ficam guardados na sua conta. Entre para usar.</p>
+      <button type="button" id="fav-entrar" class="btn-secundario">Entrar</button>
+    </div>
+    <p id="fav-vazio" class="dica">Nenhum favorito ainda. Use a estrela “Favoritar” no topo para guardar o capítulo aberto.</p>
+    <ul id="fav-lista" class="fav-lista"></ul>
+  </div>
+</aside>
+<main id="texto" tabindex="-1">
+  <article id="capitulo" class="capitulo" aria-live="off">
+    <p class="aviso">Carregando…</p>
+  </article>
+  <nav class="nav-cap" aria-label="Capítulos">
+    <button type="button" id="btn-anterior">← <span id="rot-anterior">Anterior</span></button>
+    <button type="button" id="btn-proximo"><span id="rot-proximo">Próximo</span> →</button>
+  </nav>
+  <footer class="rodape">
+    <p>Texto: Bíblia Portuguesa Mundial (domínio público, eBible.org), com os 73 livros do cânon católico.
+    Tradução em revisão, sem aprovação eclesiástica.</p>
+  </footer>
+</main>
+</div>
+
+<div id="acoes-versiculo" class="acoes-versiculo" hidden role="toolbar" aria-label="Ações para os versículos selecionados">
+  <span id="acoes-ref" class="acoes-ref"></span>
+  <button type="button" id="acao-destacar">Destacar</button>
+  <button type="button" id="acao-copiar">Copiar</button>
+  <button type="button" id="acao-compartilhar" hidden>Compartilhar</button>
+  <button type="button" id="acao-ouvir">Ouvir daqui</button>
+  <button type="button" id="acao-fechar" aria-label="Limpar seleção">✕</button>
+</div>
+
+<div id="anuncio" class="so-leitor" role="status" aria-live="polite"></div>
+
+<dialog id="dlg-livros" class="dlg" aria-labelledby="dlg-livros-titulo">
+  <div class="dlg-topo">
+    <button type="button" id="livros-voltar" class="btn-texto" hidden>← Livros</button>
+    <h2 id="dlg-livros-titulo">Livros</h2>
+    <button type="button" class="btn-texto" data-fechar aria-label="Fechar">✕</button>
+  </div>
+  <div id="painel-livros">
+    <label class="so-leitor" for="filtro-livros">Buscar livro</label>
+    <input type="search" id="filtro-livros" placeholder="Buscar livro…" autocomplete="off">
+    <div id="lista-livros" class="lista-livros"></div>
+  </div>
+  <div id="painel-capitulos" hidden>
+    <div id="grade-capitulos" class="grade-capitulos"></div>
+  </div>
+</dialog>
+
+<dialog id="dlg-ajustes" class="dlg" aria-labelledby="dlg-ajustes-titulo">
+  <div class="dlg-topo">
+    <h2 id="dlg-ajustes-titulo">Opções de leitura</h2>
+    <button type="button" class="btn-texto" data-fechar aria-label="Fechar">✕</button>
+  </div>
+  <form id="form-ajustes" class="ajustes" onsubmit="return false">
+    <fieldset>
+      <legend>Tema</legend>
+      <div class="opcoes" id="op-tema">
+        <label><input type="radio" name="tema" value="auto"><span>Automático</span></label>
+        <label><input type="radio" name="tema" value="claro"><span>Claro</span></label>
+        <label><input type="radio" name="tema" value="sepia"><span>Sépia</span></label>
+        <label><input type="radio" name="tema" value="escuro"><span>Escuro</span></label>
+        <label><input type="radio" name="tema" value="contraste"><span>Alto contraste</span></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Tamanho do texto</legend>
+      <div class="passo">
+        <button type="button" id="fonte-menor" aria-label="Diminuir texto">A−</button>
+        <output id="fonte-valor" aria-live="polite">20</output>
+        <button type="button" id="fonte-maior" aria-label="Aumentar texto">A+</button>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Fonte</legend>
+      <div class="opcoes">
+        <label><input type="radio" name="fonte" value="serifa"><span>Serifada</span></label>
+        <label><input type="radio" name="fonte" value="sem"><span>Sem serifa</span></label>
+        <label><input type="radio" name="fonte" value="facil"><span>Leitura fácil</span></label>
+      </div>
+      <p class="dica">“Leitura fácil” usa letras mais largas e espaçadas, indicada para dislexia e baixa visão.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Espaço entre linhas</legend>
+      <div class="opcoes">
+        <label><input type="radio" name="linha" value="1.45"><span>Compacto</span></label>
+        <label><input type="radio" name="linha" value="1.7"><span>Normal</span></label>
+        <label><input type="radio" name="linha" value="2"><span>Amplo</span></label>
+        <label><input type="radio" name="linha" value="2.4"><span>Muito amplo</span></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Largura do texto</legend>
+      <div class="opcoes">
+        <label><input type="radio" name="largura" value="34"><span>Estreita</span></label>
+        <label><input type="radio" name="largura" value="42"><span>Média</span></label>
+        <label><input type="radio" name="largura" value="56"><span>Larga</span></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Exibição</legend>
+      <label class="chave"><input type="checkbox" name="numeros"><span>Números dos versículos</span></label>
+      <label class="chave"><input type="checkbox" name="porLinha"><span>Um versículo por linha</span></label>
+      <label class="chave"><input type="checkbox" name="justificar"><span>Texto justificado</span></label>
+      <label class="chave"><input type="checkbox" name="notas"><span>Notas de rodapé</span></label>
+      <label class="chave"><input type="checkbox" name="vermelho"><span>Palavras de Jesus em destaque</span></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Leitura em voz alta</legend>
+      <label for="voz">Voz</label>
+      <select id="voz" name="voz"></select>
+      <label for="velocidade">Velocidade: <output id="velocidade-valor">1</output>×</label>
+      <input type="range" id="velocidade" name="velocidade" min="0.5" max="2" step="0.1">
+      <p class="dica" id="voz-aviso" hidden>Este navegador não oferece leitura em voz alta.</p>
+    </fieldset>
+
+    <button type="button" id="ajustes-padrao" class="btn-secundario">Restaurar padrão</button>
+  </form>
+</dialog>
+
+<dialog id="dlg-conta" class="dlg" aria-labelledby="dlg-conta-titulo">
+  <div class="dlg-topo">
+    <h2 id="dlg-conta-titulo">Conta</h2>
+    <button type="button" class="btn-texto" data-fechar aria-label="Fechar">✕</button>
+  </div>
+  <div class="conta">
+    <p id="conta-indisponivel" class="dica" hidden>O login ainda não está disponível neste aplicativo.</p>
+    <form id="form-entrar" hidden>
+      <p class="dica">Entrar é opcional. Com uma conta, seus favoritos, destaques e posição de leitura ficam salvos e aparecem em qualquer aparelho.</p>
+      <label for="conta-campo-email">E-mail</label>
+      <input type="email" id="conta-campo-email" autocomplete="username" required>
+      <label for="conta-campo-senha">Senha</label>
+      <input type="password" id="conta-campo-senha" autocomplete="current-password" minlength="6" required aria-describedby="conta-senha-dica">
+      <p class="dica" id="conta-senha-dica">Mínimo de 6 caracteres.</p>
+      <div class="conta-botoes">
+        <button type="submit" id="conta-entrar" class="btn-primario">Entrar</button>
+        <button type="button" id="conta-criar" class="btn-secundario">Criar conta</button>
+      </div>
+      <button type="button" id="conta-esqueci" class="btn-texto">Esqueci minha senha</button>
+    </form>
+    <form id="form-nova-senha" hidden>
+      <p class="dica">Escolha uma nova senha para a sua conta.</p>
+      <label for="conta-campo-nova">Nova senha</label>
+      <input type="password" id="conta-campo-nova" autocomplete="new-password" minlength="6" required>
+      <div class="conta-botoes"><button type="submit" class="btn-primario">Salvar nova senha</button></div>
+    </form>
+    <div id="conta-logado" hidden>
+      <p>Conectado como <strong id="conta-email"></strong></p>
+      <p class="dica">Seus favoritos, destaques e posição de leitura ficam salvos na sua conta. Ao sair, os favoritos e destaques são removidos deste aparelho (continuam guardados na conta).</p>
+      <button type="button" id="conta-sair" class="btn-secundario">Sair</button>
+    </div>
+    <p id="conta-msg" class="conta-msg" role="status" aria-live="polite"></p>
+  </div>
+</dialog>
+
+<script src="js/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="dados/indice.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
