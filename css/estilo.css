@@ -393,9 +393,25 @@ button:active:not(:disabled) { transform: scale(.97); }
 .ped-meus li { padding: .9rem 1rem .5rem; background: var(--painel); border: 1px solid var(--borda); border-radius: var(--r-m); }
 .ped-data { margin: 0 0 .3rem; font-size: .8rem; color: var(--suave); }
 .ped-texto { margin: 0; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
-.ped-equipe li { padding-bottom: .9rem; }
-.ped-equipe .ped-linha { margin: 0 0 .8rem; }
-.ped-equipe .ped-linha .dica { margin: 0; }
+.ped-abas { display: flex; gap: .2rem; margin: 0 0 1.2rem; padding: .25rem; background: var(--acento-suave); border-radius: 999px; }
+.ped-abas button { flex: 1; min-height: 42px; padding: .3rem .8rem; background: transparent; border: 0; border-radius: 999px; font-weight: 600; color: var(--suave); transition: background .2s, color .2s; }
+.ped-abas button[aria-selected="true"] { background: var(--painel); color: var(--acento); box-shadow: var(--sombra); }
+#ped-painel-comunidade { margin-top: 0; }
+.ped-com-topo { margin: 0 0 .9rem; }
+.ped-com-topo .dica { margin: 0; }
+#ped-com-lista li { padding-bottom: .8rem; }
+.ped-rezar { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .8rem; margin-top: .8rem; padding-top: .7rem; border-top: 1px solid var(--borda); }
+.ped-meus li .btn-rezar {
+  display: inline-flex; align-items: center; gap: .45rem; min-height: 42px; margin: 0; padding: .3rem 1rem .3rem .75rem; font-size: .95rem; font-weight: 700;
+  background: var(--fundo); color: var(--texto); border: 1px solid var(--borda); border-radius: 999px; transition: background .2s, color .2s, border-color .2s;
+}
+.btn-rezar .maos { font-size: 1.25rem; line-height: 1; filter: grayscale(1); opacity: .75; transition: filter .2s, opacity .2s, transform .2s; }
+.btn-rezar:hover { border-color: var(--acento); }
+.ped-meus li .btn-rezar[aria-pressed="true"] { background: var(--acento); color: var(--sobre-acento); border-color: var(--acento); }
+.btn-rezar[aria-pressed="true"] .maos { filter: none; opacity: 1; transform: scale(1.12); }
+.btn-rezar:disabled { opacity: .6; cursor: default; }
+.ped-contagem { color: var(--suave); font-size: .88rem; font-variant-numeric: tabular-nums; }
+.ped-rezaram { margin: .6rem 0 0; font-size: .88rem; font-weight: 600; color: var(--acento); }
 .ped-meus li button { margin-left: -.5rem; color: var(--suave); font-size: .85rem; }
 
 /* =====================================================================

@@ -34,8 +34,8 @@ create index if not exists pedidos_oracao_user_idx on public.pedidos_oracao (use
 
 alter table public.pedidos_oracao enable row level security;
 
--- Pelo aplicativo, cada pessoa só envia, vê e apaga os próprios pedidos.
--- Quem reza pelos pedidos os lê no painel do Supabase (Table Editor), que não passa por estas políticas.
+-- Direto na tabela, cada pessoa só envia, vê e apaga os próprios pedidos.
+-- Os pedidos de todos chegam à aba Comunidade pela função pedidos_comunidade(), mais abaixo, sem o autor.
 drop policy if exists "enviar os proprios pedidos" on public.pedidos_oracao;
 create policy "enviar os proprios pedidos" on public.pedidos_oracao
   for insert to authenticated with check ((select auth.uid()) = user_id);
@@ -48,27 +48,47 @@ create policy "apagar os proprios pedidos" on public.pedidos_oracao
 
 grant select, insert, delete on public.pedidos_oracao to authenticated;
 
--- Equipe de intercessão: quem está nesta tabela vê, dentro do aplicativo, os pedidos de todos (sem o nome de quem pediu).
-create table if not exists public.intercessores (
-  user_id uuid primary key references auth.users (id) on delete cascade,
-  criado_em timestamptz not null default now()
+-- "Rezei por esta intenção": uma linha por pessoa e por pedido.
+create table if not exists public.oracoes_pedidos (
+  pedido_id uuid not null references public.pedidos_oracao (id) on delete cascade,
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  criado_em timestamptz not null default now(),
+  primary key (pedido_id, user_id)
 );
-alter table public.intercessores enable row level security;
+alter table public.oracoes_pedidos enable row level security;
 
--- Cada pessoa só consegue saber se ela mesma é da equipe. Ninguém entra na equipe pelo aplicativo:
--- a inclusão é feita aqui no SQL Editor (veja o exemplo no fim deste arquivo).
-drop policy if exists "saber se sou da equipe" on public.intercessores;
-create policy "saber se sou da equipe" on public.intercessores
+-- Cada pessoa só marca e desmarca a própria oração; a contagem é entregue pela função abaixo.
+drop policy if exists "marcar a propria oracao" on public.oracoes_pedidos;
+create policy "marcar a propria oracao" on public.oracoes_pedidos
+  for insert to authenticated with check ((select auth.uid()) = user_id);
+drop policy if exists "ver a propria oracao" on public.oracoes_pedidos;
+create policy "ver a propria oracao" on public.oracoes_pedidos
   for select to authenticated using ((select auth.uid()) = user_id);
-grant select on public.intercessores to authenticated;
+drop policy if exists "desmarcar a propria oracao" on public.oracoes_pedidos;
+create policy "desmarcar a propria oracao" on public.oracoes_pedidos
+  for delete to authenticated using ((select auth.uid()) = user_id);
+grant select, insert, delete on public.oracoes_pedidos to authenticated;
 
+-- Aba "Comunidade": entrega os pedidos de todos a quem está logado, de forma anônima.
+-- A função devolve só o texto, a data e a contagem de orações; nunca quem enviou o pedido nem quem rezou.
+create or replace function public.pedidos_comunidade()
+returns table (id uuid, texto text, criado_em timestamptz, rezaram bigint, eu_rezei boolean, meu boolean)
+language sql stable security definer set search_path = ''
+as $$
+  select p.id, p.texto, p.criado_em,
+    (select count(*) from public.oracoes_pedidos o where o.pedido_id = p.id),
+    exists (select 1 from public.oracoes_pedidos o where o.pedido_id = p.id and o.user_id = (select auth.uid())),
+    p.user_id = (select auth.uid())
+  from public.pedidos_oracao p
+  where (select auth.uid()) is not null
+  order by p.criado_em desc
+  limit 200;
+$$;
+revoke all on function public.pedidos_comunidade() from public;
+revoke all on function public.pedidos_comunidade() from anon;
+grant execute on function public.pedidos_comunidade() to authenticated;
+
+-- A lista separada da equipe de intercessão deixou de existir (a aba Comunidade mostra os pedidos a todos).
+-- Se a versão anterior deste script foi rodada, a linha abaixo retira a permissão antiga da equipe.
 drop policy if exists "equipe le todos os pedidos" on public.pedidos_oracao;
-create policy "equipe le todos os pedidos" on public.pedidos_oracao
-  for select to authenticated
-  using (exists (select 1 from public.intercessores i where i.user_id = (select auth.uid())));
-
--- Para incluir alguém na equipe de intercessão (a pessoa precisa já ter criado a conta no aplicativo),
--- troque o e-mail e rode só esta linha, sem os dois traços do começo:
--- insert into public.intercessores (user_id) select id from auth.users where email = 'email-da-pessoa@exemplo.com' on conflict do nothing;
--- Para retirar:
--- delete from public.intercessores where user_id = (select id from auth.users where email = 'email-da-pessoa@exemplo.com');
+-- A tabela intercessores, se existir, não é mais usada. Para apagá-la, rode: drop table if exists public.intercessores;

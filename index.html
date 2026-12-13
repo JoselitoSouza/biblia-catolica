@@ -99,44 +99,49 @@
 <main id="pedidos" class="pedidos" tabindex="-1" hidden>
   <h1>Pedidos de oração</h1>
   <p class="ped-intro">Confie a sua intenção à oração da comunidade. Escreva com liberdade: uma necessidade, um agradecimento, o nome de alguém que precisa de oração.</p>
-  <p id="ped-indisponivel" class="ped-cartao" hidden>O envio de pedidos ainda não está disponível neste aplicativo.</p>
+  <p id="ped-indisponivel" class="ped-cartao" hidden>Os pedidos de oração ainda não estão disponíveis neste aplicativo.</p>
   <div id="ped-login" class="ped-cartao" hidden>
-    <p>Para enviar um pedido de oração, entre na sua conta.</p>
+    <p>Para enviar um pedido e rezar pelas intenções da comunidade, entre na sua conta.</p>
     <button type="button" id="ped-entrar" class="btn-primario">Entrar</button>
   </div>
-  <form id="ped-form" class="ped-cartao" hidden>
-    <label for="ped-texto">Sua intenção</label>
-    <textarea id="ped-texto" rows="6" maxlength="1000" required aria-describedby="ped-privacidade ped-conta" placeholder="Escreva aqui o seu pedido de oração…"></textarea>
-    <div class="ped-linha">
-      <span id="ped-conta" class="ped-conta">0 / 1000</span>
-      <button type="submit" id="ped-enviar" class="btn-primario">Enviar pedido</button>
+  <div id="ped-abas" class="ped-abas" role="tablist" aria-label="Pedidos de oração" hidden>
+    <button type="button" role="tab" id="ped-aba-pedir" aria-controls="ped-painel-pedir" aria-selected="true">Fazer um pedido</button>
+    <button type="button" role="tab" id="ped-aba-comunidade" aria-controls="ped-painel-comunidade" aria-selected="false">Comunidade</button>
+  </div>
+  <div id="ped-painel-pedir" role="tabpanel" aria-labelledby="ped-aba-pedir" hidden>
+    <form id="ped-form" class="ped-cartao">
+      <label for="ped-texto">Sua intenção</label>
+      <textarea id="ped-texto" rows="6" maxlength="1000" required aria-describedby="ped-privacidade ped-conta" placeholder="Escreva aqui o seu pedido de oração…"></textarea>
+      <div class="ped-linha">
+        <span id="ped-conta" class="ped-conta">0 / 1000</span>
+        <button type="submit" id="ped-enviar" class="btn-primario">Enviar pedido</button>
+      </div>
+      <p id="ped-erro" class="ped-erro" role="alert"></p>
+      <p id="ped-privacidade" class="dica">Seu pedido aparece na aba Comunidade para que todos possam rezar por ele, sem o seu nome. Evite escrever dados que identifiquem você ou outras pessoas.</p>
+    </form>
+    <section id="ped-recebido" class="ped-recebido" tabindex="-1" aria-labelledby="ped-recebido-titulo" hidden>
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="40" height="40"><path d="M12 20.500s-7.500-4.600-7.500-10.200A4.300 4.300 0 0112 7.600a4.300 4.300 0 017.500 2.700c0 5.600-7.500 10.200-7.500 10.200z" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round"/><path d="M12 10.500v5M10 12.300h4" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round"/></svg>
+      <h2 id="ped-recebido-titulo">Sua intenção foi acolhida</h2>
+      <p>Recebemos o seu pedido com carinho e respeito. Você não está só: alguém da nossa comunidade estará rezando por esta intenção, apresentando-a ao Senhor pelas mãos de Nossa Senhora.</p>
+      <blockquote>
+        <p>“Pedi e vos será dado; buscai e achareis; batei e a porta vos será aberta.”</p>
+        <footer><a href="#/MAT/7/7">Mateus 7,7</a></footer>
+      </blockquote>
+      <p>Confie: Deus conhece o seu coração e cuida de você. Que a paz de Cristo esteja com você e com os seus.</p>
+      <button type="button" id="ped-outro" class="btn-secundario">Fazer outro pedido</button>
+    </section>
+    <section id="ped-meus" class="ped-meus" aria-labelledby="ped-meus-titulo" hidden>
+      <h2 id="ped-meus-titulo">Meus pedidos</h2>
+      <ul id="ped-lista"></ul>
+    </section>
+  </div>
+  <div id="ped-painel-comunidade" class="ped-meus" role="tabpanel" aria-labelledby="ped-aba-comunidade" hidden>
+    <div class="ped-linha ped-com-topo">
+      <p id="ped-com-info" class="dica" role="status"></p>
+      <button type="button" id="ped-com-atualizar" class="btn-secundario">Atualizar</button>
     </div>
-    <p id="ped-erro" class="ped-erro" role="alert"></p>
-    <p id="ped-privacidade" class="dica">Seu pedido é lido somente pela equipe de intercessão, sem o seu nome.</p>
-  </form>
-  <section id="ped-recebido" class="ped-recebido" tabindex="-1" aria-labelledby="ped-recebido-titulo" hidden>
-    <svg aria-hidden="true" viewBox="0 0 24 24" width="40" height="40"><path d="M12 20.500s-7.500-4.600-7.500-10.200A4.300 4.300 0 0112 7.600a4.300 4.300 0 017.500 2.700c0 5.600-7.500 10.200-7.500 10.200z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 10.500v5M10 12.300h4" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round"/></svg>
-    <h2 id="ped-recebido-titulo">Sua intenção foi acolhida</h2>
-    <p>Recebemos o seu pedido com carinho e respeito. Você não está só: alguém da nossa comunidade estará rezando por esta intenção, apresentando-a ao Senhor pelas mãos de Nossa Senhora.</p>
-    <blockquote>
-      <p>“Pedi e vos será dado; buscai e achareis; batei e a porta vos será aberta.”</p>
-      <footer><a href="#/MAT/7/7">Mateus 7,7</a></footer>
-    </blockquote>
-    <p>Confie: Deus conhece o seu coração e cuida de você. Que a paz de Cristo esteja com você e com os seus.</p>
-    <button type="button" id="ped-outro" class="btn-secundario">Fazer outro pedido</button>
-  </section>
-  <section id="ped-meus" class="ped-meus" aria-labelledby="ped-meus-titulo" hidden>
-    <h2 id="ped-meus-titulo">Meus pedidos</h2>
-    <ul id="ped-lista"></ul>
-  </section>
-  <section id="ped-equipe" class="ped-meus ped-equipe" aria-labelledby="ped-equipe-titulo" hidden>
-    <h2 id="ped-equipe-titulo">Equipe de intercessão</h2>
-    <div class="ped-linha">
-      <p id="ped-equipe-info" class="dica" role="status"></p>
-      <button type="button" id="ped-equipe-atualizar" class="btn-secundario">Atualizar</button>
-    </div>
-    <ul id="ped-equipe-lista"></ul>
-  </section>
+    <ul id="ped-com-lista"></ul>
+  </div>
 </main>
 
 <main id="oracoes" class="oracoes" tabindex="-1" hidden>
