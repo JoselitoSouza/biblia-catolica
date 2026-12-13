@@ -350,11 +350,53 @@
   aplicarLateral(lateralAberta);
   $('#btn-lateral').addEventListener('click', () => { lateralAberta = !lateralAberta; guardar('lateral', lateralAberta); aplicarLateral(lateralAberta); });
 
+  // ---------- Notícias do Vaticano (banner da tela Início) ----------
+  // dados/noticias.json é gerado por ferramentas/atualizar-noticias.mjs a partir do RSS em português do Vatican News.
+  let noticiasPedidas = false;
+  const SITE_NOTICIAS = /^https:\/\/www\.vaticannews\.va\//;
+  async function carregarNoticias() {
+    if (noticiasPedidas) return;
+    noticiasPedidas = true;
+    let itens = [];
+    try {
+      const r = await fetch('dados/noticias.json', { cache: 'no-cache' });
+      const d = r.ok ? await r.json() : null;
+      // Notícia velha é pior que nenhuma: se a atualização automática parar por mais de uma semana, o banner some.
+      if (d && Array.isArray(d.itens) && Date.now() - new Date(d.atualizado).getTime() < 7 * 864e5) itens = d.itens.filter((n) => n && n.titulo && SITE_NOTICIAS.test(n.link || ''));
+    } catch { /* sem internet ou aberto direto do disco: fica sem o banner */ }
+    if (!itens.length) { noticiasPedidas = false; return; }
+    $('#not-faixa').innerHTML = itens.map((n, i) => {
+      const dia = new Date(n.data).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' });
+      const img = SITE_NOTICIAS.test(n.imagem || '') ? `<img src="${escHtml(n.imagem)}" alt="" ${i ? 'loading="lazy" ' : ''}decoding="async" referrerpolicy="no-referrer">` : '';
+      return `<li><a href="${escHtml(n.link)}" target="_blank" rel="noopener">${img}<span class="not-texto"><span class="not-data">${escHtml(dia)}</span>`
+        + `<strong>${escHtml(n.titulo)}</strong>${n.resumo ? `<span class="not-resumo">${escHtml(n.resumo)}</span>` : ''}<span class="so-leitor"> (abre em nova aba)</span></span></a></li>`;
+    }).join('');
+    $('#not-pontos').innerHTML = itens.map(() => '<i></i>').join('');
+    $('#noticias').hidden = false;
+    marcarNoticia();
+  }
+  const indiceNoticia = () => { const f = $('#not-faixa'); return f.clientWidth ? Math.round(f.scrollLeft / f.clientWidth) : 0; };
+  function marcarNoticia() {
+    const total = $('#not-faixa').children.length, i = Math.min(indiceNoticia(), total - 1);
+    [...$('#not-pontos').children].forEach((p, k) => p.classList.toggle('atual', k === i));
+    $('#not-ant').disabled = i <= 0;
+    $('#not-prox').disabled = i >= total - 1;
+  }
+  const irNoticia = (delta) => { const f = $('#not-faixa'); f.scrollTo({ left: (indiceNoticia() + delta) * f.clientWidth, behavior: 'smooth' }); };
+  let timerNoticia = null;
+  $('#not-faixa').addEventListener('scroll', () => { clearTimeout(timerNoticia); timerNoticia = setTimeout(marcarNoticia, 80); }, { passive: true });
+  $('#not-ant').addEventListener('click', () => irNoticia(-1));
+  $('#not-prox').addEventListener('click', () => irNoticia(1));
+  $('#not-faixa').addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') { e.preventDefault(); irNoticia(-1); } else if (e.key === 'ArrowRight') { e.preventDefault(); irNoticia(1); }
+  });
+
   function mostrarInicio() {
     pararAudio();
     limparSelecao();
     alternarTela('inicio');
     atualizarCartao();
+    carregarNoticias();
     const agora = new Date();
     const h = agora.getHours();
     $('#saudacao').textContent = h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';

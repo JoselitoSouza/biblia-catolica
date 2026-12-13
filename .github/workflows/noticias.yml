@@ -1,0 +1,37 @@
+# Atualiza de hora em hora as notícias do Vaticano mostradas na tela Início (dados/noticias.json).
+name: Atualizar notícias do Vaticano
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: noticias
+  cancel-in-progress: false
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Baixar notícias
+        run: node ferramentas/atualizar-noticias.mjs
+      - name: Publicar se houver novidade
+        run: |
+          if git diff --quiet -- dados/noticias.json && [ -z "$(git status --porcelain -- dados/noticias.json)" ]; then
+            echo "Nada a publicar."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dados/noticias.json
+          git commit -m "Atualiza as notícias do Vaticano"
+          git push
