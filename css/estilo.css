@@ -355,6 +355,50 @@ button:active:not(:disabled) { transform: scale(.97); }
 .ora-nav a:hover { border-color: var(--acento); color: var(--acento); }
 
 /* =====================================================================
+   Pedidos de oração
+   ===================================================================== */
+.pedidos h1 { font-size: clamp(1.9rem, 7.5vw, 2.5rem); margin: 1rem 0 .6rem; }
+.ped-intro { margin: 0 0 1.3rem; color: var(--suave); font-size: 1.02rem; line-height: 1.55; }
+.ped-cartao { margin: 0; padding: 1.1rem; background: var(--painel); border: 1px solid var(--borda); border-radius: var(--r-g); box-shadow: var(--sombra); }
+.ped-cartao > p:first-child { margin-top: 0; }
+.ped-cartao label { display: block; margin-bottom: .5rem; font-size: .72rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--suave); }
+.ped-cartao textarea {
+  display: block; width: 100%; min-height: 9rem; padding: .8rem 1rem; resize: vertical; font: inherit; font-size: 1.05rem; line-height: 1.55; color: inherit;
+  background: var(--fundo); border: 1px solid var(--borda); border-radius: var(--r-m);
+}
+.ped-cartao textarea:focus { border-color: var(--acento); }
+.ped-linha { display: flex; align-items: center; justify-content: space-between; gap: .8rem; margin-top: .8rem; }
+.ped-conta { color: var(--suave); font-size: .85rem; font-variant-numeric: tabular-nums; }
+.ped-linha .btn-primario, .ped-cartao > .btn-primario { min-height: 48px; padding-left: 1.4rem; padding-right: 1.4rem; }
+.ped-cartao button:disabled { opacity: .6; cursor: default; }
+.ped-erro { margin: .6rem 0 0; font-weight: 600; color: var(--acento); }
+.ped-erro:empty { display: none; }
+.ped-recebido {
+  padding: 1.8rem 1.3rem 1.5rem; text-align: center; color: #fff; border-radius: var(--r-g); box-shadow: var(--sombra-forte);
+  background: radial-gradient(120% 140% at 100% 0%, rgba(255, 255, 255, .16), transparent 55%), linear-gradient(140deg, var(--heroi-a), var(--heroi-b));
+}
+.ped-recebido:focus { outline: none; }
+.ped-recebido > svg { color: var(--ouro); }
+.ped-recebido h2 { margin: .5rem 0 .8rem; font-family: var(--titulo); font-size: 1.6rem; font-weight: 600; letter-spacing: -.01em; line-height: 1.2; }
+.ped-recebido p { margin: 0 auto .9rem; max-width: 32rem; line-height: 1.6; color: rgba(255, 255, 255, .92); }
+.ped-recebido blockquote { margin: 1.2rem auto; padding: 1rem 0; max-width: 28rem; border-top: 1px solid rgba(255, 255, 255, .25); border-bottom: 1px solid rgba(255, 255, 255, .25); }
+.ped-recebido blockquote p { margin: 0 0 .4rem; font-family: var(--titulo); font-size: 1.2rem; font-style: italic; line-height: 1.45; color: #fff; }
+.ped-recebido blockquote a { color: rgba(255, 255, 255, .85); font-size: .85rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.ped-recebido .btn-secundario { margin-top: .5rem; background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .4); color: #fff; }
+:root[data-tema="contraste"] .ped-recebido { border: 2px solid #fff; }
+.ped-meus { margin-top: 2rem; }
+.ped-meus h2 { display: flex; align-items: center; gap: .7rem; margin: 0 0 .8rem; font-size: .76rem; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; color: var(--acento); }
+.ped-meus h2::after { content: ""; flex: 1; height: 1px; background: var(--borda); }
+.ped-meus ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .7rem; }
+.ped-meus li { padding: .9rem 1rem .5rem; background: var(--painel); border: 1px solid var(--borda); border-radius: var(--r-m); }
+.ped-data { margin: 0 0 .3rem; font-size: .8rem; color: var(--suave); }
+.ped-texto { margin: 0; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ped-equipe li { padding-bottom: .9rem; }
+.ped-equipe .ped-linha { margin: 0 0 .8rem; }
+.ped-equipe .ped-linha .dica { margin: 0; }
+.ped-meus li button { margin-left: -.5rem; color: var(--suave); font-size: .85rem; }
+
+/* =====================================================================
    Diálogos (folha inferior no celular)
    ===================================================================== */
 .dlg {

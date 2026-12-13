@@ -123,7 +123,9 @@
     $('#topo-acoes').hidden = !naBiblia;
     $('#titulo-tela').hidden = naBiblia;
     $('#oracoes').hidden = tela !== 'oracoes';
-    $('#titulo-tela').textContent = tela === 'liturgia' ? 'Liturgia Diária' : tela === 'oracoes' ? 'Orações' : 'Início';
+    $('#pedidos').hidden = tela !== 'pedidos';
+    $('#titulo-tela').textContent = { liturgia: 'Liturgia Diária', oracoes: 'Orações', pedidos: 'Pedidos de oração' }[tela] || 'Início';
+    marcar($('#menu-pedidos'), tela === 'pedidos');
     marcar($('#menu-oracoes'), tela === 'oracoes');
     $('#pular').href = naBiblia ? '#texto' : '#' + tela;
     marcar($('#menu-inicio'), tela === 'inicio');
@@ -374,6 +376,7 @@
     if (location.hash === '#/liturgia') { mostrarLiturgia(); return; }
     const ora = /^#\/oracoes(?:\/([a-z0-9-]+))?$/.exec(location.hash);
     if (ora) { mostrarOracoes(ora[1]); return; }
+    if (location.hash === '#/pedidos') { mostrarPedidos(); return; }
     if (!lerHash() && location.hash !== '#/biblia') { mostrarInicio(); return; }
     alternarTela('biblia');
     const alvo = lerHash() || ler('posicao', null) || { id: 'GEN', cap: 1 };
@@ -703,6 +706,95 @@
   });
   window.addEventListener('pagehide', () => sintese && sintese.cancel());
 
+  // ---------- Pedidos de oração ----------
+  // Os pedidos ficam na tabela pedidos_oracao do Supabase; pelo aplicativo cada pessoa só vê os seus.
+  let pedidosDe = null; // id do usuário cujos pedidos estão na lista
+  function telaPedidos() {
+    if (!usuario) {
+      $('#ped-recebido').hidden = true; $('#ped-meus').hidden = true; $('#ped-lista').innerHTML = ''; pedidosDe = null;
+      $('#ped-equipe').hidden = true; $('#ped-equipe-lista').innerHTML = ''; // ao sair, nada dos pedidos fica na tela
+    }
+    $('#ped-indisponivel').hidden = !!sb;
+    $('#ped-login').hidden = !sb || !!usuario;
+    $('#ped-form').hidden = !usuario || !$('#ped-recebido').hidden;
+    if (usuario && !$('#pedidos').hidden && pedidosDe !== usuario.id) carregarPedidos();
+  }
+  async function carregarPedidos() {
+    const id = usuario.id;
+    pedidosDe = id;
+    const { data, error } = await sb.from('pedidos_oracao').select('id, texto, criado_em').eq('user_id', id).order('criado_em', { ascending: false }).limit(50);
+    if (!usuario || usuario.id !== id) return;
+    if (error) { pedidosDe = null; $('#ped-meus').hidden = true; return; }
+    $('#ped-meus').hidden = !data.length;
+    $('#ped-lista').innerHTML = data.map((p) => `<li><p class="ped-data">${escHtml(new Date(p.criado_em).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' }))}</p>`
+      + `<p class="ped-texto">${escHtml(p.texto)}</p><button type="button" class="btn-texto" data-id="${escHtml(p.id)}">Remover</button></li>`).join('');
+    carregarEquipe();
+  }
+  // Equipe de intercessão: quem está na tabela intercessores vê os pedidos de todos, sem identificação de quem pediu.
+  async function carregarEquipe() {
+    const id = usuario.id;
+    const membro = await sb.from('intercessores').select('user_id').eq('user_id', id).maybeSingle();
+    if (!usuario || usuario.id !== id) return;
+    if (membro.error || !membro.data) { $('#ped-equipe').hidden = true; $('#ped-equipe-lista').innerHTML = ''; return; }
+    $('#ped-equipe').hidden = false;
+    $('#ped-equipe-info').textContent = 'Carregando os pedidos…';
+    const { data, error } = await sb.from('pedidos_oracao').select('id, texto, criado_em').order('criado_em', { ascending: false }).limit(200);
+    if (!usuario || usuario.id !== id) return;
+    if (error) { $('#ped-equipe-info').textContent = 'Não foi possível carregar os pedidos agora.'; return; }
+    $('#ped-equipe-info').textContent = data.length ? `${data.length} ${data.length === 1 ? 'pedido recebido' : 'pedidos recebidos'}, do mais recente ao mais antigo.` : 'Nenhum pedido recebido ainda.';
+    $('#ped-equipe-lista').innerHTML = data.map((p) => `<li><p class="ped-data">${escHtml(new Date(p.criado_em).toLocaleString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }))}</p>`
+      + `<p class="ped-texto">${escHtml(p.texto)}</p></li>`).join('');
+  }
+  $('#ped-equipe-atualizar').addEventListener('click', () => { if (sb && usuario) carregarEquipe(); });
+  function mostrarPedidos() {
+    pararAudio();
+    limparSelecao();
+    alternarTela('pedidos');
+    $('#ped-recebido').hidden = true;
+    $('#ped-erro').textContent = '';
+    telaPedidos();
+    document.title = 'Pedidos de oração';
+    window.scrollTo(0, 0);
+    if (!primeira) { $('#anuncio').textContent = 'Pedidos de oração'; $('#pedidos').focus({ preventScroll: true }); }
+    primeira = false;
+  }
+  const erroPedido = (e) => (/does not exist|schema cache|permission denied|not find/i.test((e && e.message) || '')
+    ? 'O envio de pedidos ainda não foi ativado neste aplicativo. Tente novamente mais tarde.' : traduzirErro(e));
+  $('#ped-entrar').addEventListener('click', () => pedirLogin(''));
+  $('#ped-texto').addEventListener('input', (e) => { $('#ped-conta').textContent = `${e.target.value.length} / 1000`; });
+  $('#ped-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!sb || !usuario) return;
+    const texto = $('#ped-texto').value.trim();
+    if (texto.length < 3) { $('#ped-erro').textContent = 'Escreva o seu pedido antes de enviar.'; return; }
+    const botao = $('#ped-enviar');
+    botao.disabled = true;
+    botao.textContent = 'Enviando…';
+    $('#ped-erro').textContent = '';
+    let erro = null;
+    try { erro = (await sb.from('pedidos_oracao').insert({ user_id: usuario.id, texto })).error; } catch (ex) { erro = ex; }
+    botao.disabled = false;
+    botao.textContent = 'Enviar pedido';
+    if (erro) { $('#ped-erro').textContent = erroPedido(erro); return; }
+    $('#ped-texto').value = '';
+    $('#ped-conta').textContent = '0 / 1000';
+    $('#ped-form').hidden = true;
+    $('#ped-recebido').hidden = false;
+    $('#ped-recebido').focus({ preventScroll: true });
+    $('#ped-recebido').scrollIntoView({ block: 'start' });
+    $('#anuncio').textContent = 'Sua intenção foi acolhida. Alguém da nossa comunidade estará rezando por ela.';
+    if (usuario) carregarPedidos();
+  });
+  $('#ped-outro').addEventListener('click', () => { $('#ped-recebido').hidden = true; telaPedidos(); $('#ped-texto').focus(); });
+  $('#ped-lista').addEventListener('click', async (e) => {
+    const b = e.target.closest('button[data-id]');
+    if (!b || !sb || !usuario || !window.confirm('Remover este pedido de oração?')) return;
+    b.disabled = true;
+    const { error } = await sb.from('pedidos_oracao').delete().eq('id', b.dataset.id);
+    if (error) { b.disabled = false; window.alert('Não foi possível remover o pedido agora.'); return; }
+    if (usuario) carregarPedidos();
+  });
+
   // ---------- Conta (Supabase): login opcional e sincronização ----------
   const CFG = window.BIBLIA_CONFIG || {};
   const dlgConta = $('#dlg-conta');
@@ -723,6 +815,7 @@
     $('#btn-conta').classList.toggle('logado', !!usuario);
     $('#btn-conta').setAttribute('aria-label', usuario ? `Conta: ${usuario.email}` : 'Entrar na conta');
     listarFavoritos();
+    telaPedidos();
   }
   const traduzirErro = (e) => {
     const m = (e && e.message) || '';
