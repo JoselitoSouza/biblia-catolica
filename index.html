@@ -26,6 +26,10 @@
       <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><rect x="4" y="5" width="16" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 9.5h16M8 3v4M16 3v4M12 12v5M10 14h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       <span>Liturgia<span class="menu-longo"> Diária</span></span>
     </a>
+    <a href="#/oracoes" id="menu-oracoes">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="8.500" r="5.500" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-dasharray="0.1 3.74"/><path d="M12 14.500V22M9.500 17.500h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Orações</span>
+    </a>
   </nav>
   <span id="titulo-tela" class="titulo-tela">Início</span>
   <button type="button" id="btn-livros" class="btn-ref" aria-haspopup="dialog">
@@ -62,7 +66,7 @@
   <header class="heroi">
     <p id="inicio-data" class="sobrelinha"></p>
     <h1 id="saudacao">Bem-vindo</h1>
-    <p class="inicio-sub">A Palavra de Deus e a liturgia da Igreja, todos os dias.</p>
+    <p class="inicio-sub">A Palavra de Deus, a liturgia e as orações da Igreja, todos os dias.</p>
   </header>
   <ul class="inicio-menu">
     <li><a href="#/biblia" id="cartao-biblia" class="cartao cartao-destaque">
@@ -75,7 +79,22 @@
       <span class="cartao-texto"><strong>Liturgia Diária</strong><span id="cartao-liturgia-sub">Leituras e orações da missa de hoje</span></span>
       <svg class="cartao-seta" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </a></li>
+    <li><a href="#/oracoes" class="cartao">
+      <span class="cartao-icone" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28"><circle cx="12" cy="8.500" r="5.500" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="0.1 3.74"/><path d="M12 14.500V22M9.500 17.500h5" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/></svg></span>
+      <span class="cartao-texto"><strong>Orações</strong><span>Orações diárias, consagrações, terços e Liturgia das Horas</span></span>
+      <svg class="cartao-seta" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a></li>
   </ul>
+</main>
+
+<main id="oracoes" class="oracoes" tabindex="-1" hidden>
+  <div id="ora-indice">
+    <h1>Orações</h1>
+    <label class="so-leitor" for="ora-filtro">Buscar oração</label>
+    <input type="search" id="ora-filtro" class="ora-filtro" placeholder="Buscar oração…" autocomplete="off">
+    <div id="ora-lista"></div>
+  </div>
+  <article id="ora-leitura" hidden></article>
 </main>
 
 <main id="liturgia" class="liturgia" tabindex="-1" hidden>
@@ -268,6 +287,7 @@
 <script src="js/config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="dados/indice.js"></script>
+<script src="dados/oracoes.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

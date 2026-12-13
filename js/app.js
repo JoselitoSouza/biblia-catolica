@@ -113,17 +113,19 @@
   let continuarAudio = false;
   let primeira = true;
 
-  function alternarTela(tela) { // 'inicio' | 'biblia' | 'liturgia'
+  function alternarTela(tela) { // 'inicio' | 'biblia' | 'liturgia' | 'oracoes'
     const naBiblia = tela === 'biblia';
+    const marcar = (el, sim) => { if (sim) el.setAttribute('aria-current', 'page'); else el.removeAttribute('aria-current'); };
     $('#inicio').hidden = tela !== 'inicio';
     $('#liturgia').hidden = tela !== 'liturgia';
     $('#biblia').hidden = !naBiblia;
     $('#btn-livros').hidden = !naBiblia;
     $('#topo-acoes').hidden = !naBiblia;
     $('#titulo-tela').hidden = naBiblia;
-    $('#titulo-tela').textContent = tela === 'liturgia' ? 'Liturgia Diária' : 'Início';
+    $('#oracoes').hidden = tela !== 'oracoes';
+    $('#titulo-tela').textContent = tela === 'liturgia' ? 'Liturgia Diária' : tela === 'oracoes' ? 'Orações' : 'Início';
+    marcar($('#menu-oracoes'), tela === 'oracoes');
     $('#pular').href = naBiblia ? '#texto' : '#' + tela;
-    const marcar = (el, sim) => { if (sim) el.setAttribute('aria-current', 'page'); else el.removeAttribute('aria-current'); };
     marcar($('#menu-inicio'), tela === 'inicio');
     marcar($('#menu-biblia'), naBiblia);
     marcar($('#menu-liturgia'), tela === 'liturgia');
@@ -225,6 +227,67 @@
   $('#lit-campo-data').addEventListener('change', (e) => { if (e.target.value) carregarLiturgia(e.target.value); });
   $('#lit-hoje').addEventListener('click', () => carregarLiturgia(dataIso(new Date())));
 
+  // ---------- Orações ----------
+  const ORACOES = window.ORACOES || [];
+  const ORACAO_POR_ID = {};
+  ORACOES.forEach((c) => c.itens.forEach((o, i) => { ORACAO_POR_ID[o.id] = { ...o, cat: c, pos: i }; }));
+  const semAcento = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  // {texto|destino} vira link interno; o restante é texto puro.
+  const trechoOracao = (t) => escHtml(t).replace(/\{([^|{}]+)\|([^{}]+)\}/g, '<a href="#/$2">$1</a>');
+  function htmlOracao(texto) {
+    return String(texto).trim().split(/\n\s*\n/).map((bloco) => {
+      const linhas = bloco.split('\n').map((l) => l.trim()).filter(Boolean);
+      if (!linhas.length) return '';
+      if (linhas[0].startsWith('# ')) return `<h2>${trechoOracao(linhas[0].slice(2))}</h2>`;
+      if (linhas.every((l) => l.startsWith('- '))) return `<ul>${linhas.map((l) => `<li>${trechoOracao(l.slice(2))}</li>`).join('')}</ul>`;
+      if (linhas[0].startsWith('> ')) return `<p class="ora-rubrica">${linhas.map((l) => trechoOracao(l.replace(/^> ?/, ''))).join('<br>')}</p>`;
+      return `<p>${linhas.map((l) => trechoOracao(l).replace(/^([VR])\. /, '<b class="ora-vr">$1.</b> ')).join('<br>')}</p>`;
+    }).join('');
+  }
+  const SETA_ORACAO = '<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function listarOracoes() {
+    const filtro = semAcento($('#ora-filtro').value.trim());
+    const html = ORACOES.map((c) => {
+      const itens = c.itens.filter((o) => !filtro || semAcento(o.nome).includes(filtro) || semAcento(c.nome).includes(filtro));
+      if (!itens.length) return '';
+      return `<section class="ora-cat" aria-labelledby="ora-cat-${c.id}"><h2 id="ora-cat-${c.id}">${escHtml(c.nome)}</h2><p class="ora-desc">${escHtml(c.desc)}</p><ul>`
+        + itens.map((o) => `<li><a href="#/oracoes/${o.id}"><span>${escHtml(o.nome)}</span>${SETA_ORACAO}</a></li>`).join('') + '</ul></section>';
+    }).join('');
+    $('#ora-lista').innerHTML = html || '<p class="aviso">Nenhuma oração encontrada.</p>';
+  }
+  $('#ora-filtro').addEventListener('input', listarOracoes);
+  let rolagemOracoes = 0; // para voltar ao mesmo ponto da lista depois de ler uma oração
+  function mostrarOracoes(id) {
+    pararAudio();
+    limparSelecao();
+    const o = id ? ORACAO_POR_ID[id] : null;
+    const vindoDaLista = !$('#oracoes').hidden && !$('#ora-indice').hidden;
+    if (o && vindoDaLista) rolagemOracoes = window.scrollY;
+    alternarTela('oracoes');
+    $('#ora-indice').hidden = !!o;
+    $('#ora-leitura').hidden = !o;
+    if (o) {
+      const ant = o.cat.itens[o.pos - 1], prox = o.cat.itens[o.pos + 1];
+      const hoje = Array.isArray(o.hoje) ? o.hoje[new Date().getDay()] : '';
+      $('#ora-leitura').innerHTML = '<a class="ora-voltar" href="#/oracoes">← Todas as orações</a>'
+        + `<p class="sobrelinha">${escHtml(o.cat.nome)}</p><h1>${escHtml(o.nome)}</h1>`
+        + (hoje ? `<p class="ora-hoje">${trechoOracao(hoje)}</p>` : '')
+        + `<div class="ora-texto">${htmlOracao(o.texto)}</div>`
+        + '<nav class="ora-nav" aria-label="Outras orações">'
+        + (ant ? `<a href="#/oracoes/${ant.id}">← ${escHtml(ant.nome)}</a>` : '<span></span>')
+        + (prox ? `<a href="#/oracoes/${prox.id}">${escHtml(prox.nome)} →</a>` : '<span></span>') + '</nav>';
+      document.title = `${o.nome} — Orações`;
+      window.scrollTo(0, 0);
+    } else {
+      listarOracoes();
+      document.title = 'Orações';
+      window.scrollTo(0, id ? 0 : rolagemOracoes);
+      rolagemOracoes = 0;
+    }
+    if (!primeira) { $('#anuncio').textContent = o ? o.nome : 'Orações'; $('#oracoes').focus({ preventScroll: true }); }
+    primeira = false;
+  }
+
   // ---------- Favoritos (capítulos) ----------
   // Os favoritos pertencem à conta: só existem para quem está autenticado.
   // (A cópia local serve apenas para exibir logo ao abrir, enquanto a sessão é confirmada.)
@@ -309,6 +372,8 @@
 
   async function mostrar() {
     if (location.hash === '#/liturgia') { mostrarLiturgia(); return; }
+    const ora = /^#\/oracoes(?:\/([a-z0-9-]+))?$/.exec(location.hash);
+    if (ora) { mostrarOracoes(ora[1]); return; }
     if (!lerHash() && location.hash !== '#/biblia') { mostrarInicio(); return; }
     alternarTela('biblia');
     const alvo = lerHash() || ler('posicao', null) || { id: 'GEN', cap: 1 };
@@ -391,7 +456,6 @@
   });
   $('#btn-ajustes').addEventListener('click', () => { preencherForm(); dlgAjustes.showModal(); });
 
-  const semAcento = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const elLista = $('#lista-livros');
   const filtro = $('#filtro-livros');
 
