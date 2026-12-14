@@ -201,7 +201,8 @@ button:active:not(:disabled) { transform: scale(.97); }
 .not-texto strong { font-family: var(--titulo); font-size: 1.3rem; font-weight: 600; line-height: 1.2; letter-spacing: -.01em; text-wrap: balance; }
 .not-resumo { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; font-size: .9rem; line-height: 1.4; color: rgba(255, 255, 255, .85); }
 .not-seta {
-  position: absolute; top: 38%; display: none; place-items: center; width: 40px; height: 40px; padding: 0; transform: translateY(-50%);
+  /* margin em vez de transform: o efeito de clique dos botões (transform: scale) deslocava a seta e o clique se perdia */
+  position: absolute; top: 38%; margin-top: -22px; display: none; place-items: center; width: 44px; height: 44px; padding: 0;
   background: rgba(255, 255, 255, .9); color: #2a1512; border: 0; border-radius: 50%; box-shadow: var(--sombra);
 }
 .not-seta-ant { left: .7rem; }

@@ -375,16 +375,30 @@
     $('#noticias').hidden = false;
     marcarNoticia();
   }
+  // A notícia de destino fica guardada em alvoNoticia. Antes, cada clique calculava a posição pela rolagem
+  // do momento; um clique dado enquanto a troca anterior ainda deslizava caía na mesma notícia e parecia não fazer nada.
+  let alvoNoticia = 0;
+  const totalNoticias = () => $('#not-faixa').children.length;
   const indiceNoticia = () => { const f = $('#not-faixa'); return f.clientWidth ? Math.round(f.scrollLeft / f.clientWidth) : 0; };
   function marcarNoticia() {
-    const total = $('#not-faixa').children.length, i = Math.min(indiceNoticia(), total - 1);
-    [...$('#not-pontos').children].forEach((p, k) => p.classList.toggle('atual', k === i));
-    $('#not-ant').disabled = i <= 0;
-    $('#not-prox').disabled = i >= total - 1;
+    const total = totalNoticias();
+    alvoNoticia = Math.max(0, Math.min(alvoNoticia, total - 1));
+    [...$('#not-pontos').children].forEach((p, k) => p.classList.toggle('atual', k === alvoNoticia));
+    $('#not-ant').disabled = alvoNoticia <= 0;
+    $('#not-prox').disabled = alvoNoticia >= total - 1;
   }
-  const irNoticia = (delta) => { const f = $('#not-faixa'); f.scrollTo({ left: (indiceNoticia() + delta) * f.clientWidth, behavior: 'smooth' }); };
+  function irNoticia(delta) {
+    const f = $('#not-faixa');
+    const novo = Math.max(0, Math.min(alvoNoticia + delta, totalNoticias() - 1));
+    if (novo === alvoNoticia && indiceNoticia() === novo) return;
+    alvoNoticia = novo;
+    marcarNoticia();
+    const item = f.children[novo];
+    f.scrollTo({ left: item.offsetLeft - f.children[0].offsetLeft, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
   let timerNoticia = null;
-  $('#not-faixa').addEventListener('scroll', () => { clearTimeout(timerNoticia); timerNoticia = setTimeout(marcarNoticia, 80); }, { passive: true });
+  // Quando a rolagem para (deslize com o dedo ou fim da animação), o destino passa a ser a notícia que ficou na tela.
+  $('#not-faixa').addEventListener('scroll', () => { clearTimeout(timerNoticia); timerNoticia = setTimeout(() => { alvoNoticia = indiceNoticia(); marcarNoticia(); }, 150); }, { passive: true });
   $('#not-ant').addEventListener('click', () => irNoticia(-1));
   $('#not-prox').addEventListener('click', () => irNoticia(1));
   $('#not-faixa').addEventListener('keydown', (e) => {
