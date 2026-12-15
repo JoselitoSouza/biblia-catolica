@@ -282,7 +282,7 @@
     }).join('');
   }
   // Mostra um dos painéis da tela Orações: a lista, uma oração, o terço interativo ou as novenas.
-  const painelOracoes = (qual) => ['ora-indice', 'ora-leitura', 'ora-terco', 'ora-novenas', 'ora-via', 'ora-lectio', 'ora-exame'].forEach((id) => { $('#' + id).hidden = id !== qual; });
+  const painelOracoes = (qual) => ['ora-indice', 'ora-leitura', 'ora-terco', 'ora-novenas', 'ora-via', 'ora-lectio', 'ora-exame', 'ora-santo'].forEach((id) => { $('#' + id).hidden = id !== qual; });
   const ICONE_SOM = '<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 010 6M18 6.500a7.500 7.500 0 010 11"/></svg>';
   // Botão que lê em voz alta o bloco indicado (seletor CSS); some se o navegador não tem voz.
   const botaoOuvir = (alvo, rotulo) => (window.speechSynthesis
@@ -682,7 +682,7 @@
     primeira = false;
   }
   document.addEventListener('keydown', (e) => {
-    const painel = ['ora-via', 'ora-lectio', 'ora-exame'].find((id) => !$('#' + id).hidden);
+    const painel = ['ora-via', 'ora-lectio', 'ora-exame', 'ora-santo'].find((id) => !$('#' + id).hidden);
     if ($('#oracoes').hidden || !painel || e.altKey || e.ctrlKey || e.metaKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || document.querySelector('dialog[open]')) return;
     const alvo = e.key === 'ArrowRight' ? $(`#${painel} .via-acoes .btn-primario`) : e.key === 'ArrowLeft' ? $(`#${painel} .via-acoes .btn-secundario`) : null;
     if (alvo) { e.preventDefault(); location.hash = alvo.getAttribute('href'); }
@@ -988,6 +988,37 @@
     if (e.key === 'ArrowLeft') { e.preventDefault(); irNoticia(-1); } else if (e.key === 'ArrowRight') { e.preventDefault(); irNoticia(1); }
   });
 
+  // ---------- Santo do dia ----------
+  const SANTOS = window.SANTOS || {}; // 'MM-DD' → [nome, quem foi, biografia, oração]
+  const chaveSanto = (d) => `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  function mostrarSanto(pedido) {
+    const hoje = chaveSanto(new Date());
+    const chave = SANTOS[pedido] ? pedido : hoje;
+    const s = SANTOS[chave];
+    if (!s) { mostrarInicio(); return; }
+    pararAudio();
+    limparSelecao();
+    alternarTela('oracoes');
+    painelOracoes('ora-santo');
+    $('#titulo-tela').textContent = 'Santo do dia';
+    $('#menu-oracoes').removeAttribute('aria-current');
+    // 2024 é bissexto: o calendário percorre também o 29 de fevereiro.
+    const [mes, dia] = chave.split('-').map(Number);
+    const vizinho = (delta) => chaveSanto(new Date(2024, mes - 1, dia + delta));
+    const porExtenso = new Date(2024, mes - 1, dia).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' });
+    const texto = ['# Quem foi', s[2], '# Oração', `${s[3]} Por Cristo, nosso Senhor. Amém.`].join('\n\n');
+    $('#ora-santo').innerHTML = '<a class="ora-voltar" href="#/">← Início</a>'
+      + `<div class="via-cartao"><p class="sobrelinha">${escHtml(porExtenso)}${chave === hoje ? ' · hoje' : ''}</p>`
+      + `<h1>${escHtml(s[0])}</h1><p class="santo-quem">${escHtml(s[1])}</p>`
+      + `<p class="ora-acoes">${botaoOuvir('#ora-santo .via-cartao', s[0])}</p><div class="ora-texto">${htmlOracao(texto)}</div></div>`
+      + `<nav class="terco-acoes via-acoes" aria-label="Outros dias"><a class="btn-secundario" href="#/santo/${vizinho(-1)}" aria-label="Dia anterior">← Anterior</a><a class="btn-primario" href="#/santo/${vizinho(1)}" aria-label="Dia seguinte">Seguinte →</a></nav>`
+      + (chave === hoje ? '' : '<p class="santo-hoje"><a href="#/santo">Voltar para o santo de hoje</a></p>');
+    document.title = `${s[0]} — Santo do dia`;
+    window.scrollTo(0, 0);
+    if (!primeira) { $('#anuncio').textContent = `${porExtenso}: ${s[0]}`; $('#oracoes').focus({ preventScroll: true }); }
+    primeira = false;
+  }
+
   function mostrarInicio() {
     pararAudio();
     limparSelecao();
@@ -998,6 +1029,8 @@
     const h = agora.getHours();
     $('#saudacao').textContent = h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
     $('#inicio-data').textContent = agora.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+    const santoHoje = SANTOS[chaveSanto(agora)];
+    if (santoHoje) $('#cartao-santo-sub').textContent = santoHoje[0];
     obterLiturgia(dataIso(agora)).then((d) => { if (d.liturgia) $('#cartao-liturgia-sub').textContent = d.liturgia; }).catch(() => {});
     document.title = 'Início';
     window.scrollTo(0, 0);
@@ -1016,6 +1049,8 @@
     if (!/^#\/lectio(\/|$)/.test(location.hash)) pararSilencio();
     if (location.hash === '#/liturgia') { mostrarLiturgia(); return; }
     if (location.hash === '#/terco') { mostrarTerco(); return; }
+    const sto = /^#\/santo(?:\/(\d{2}-\d{2}))?$/.exec(location.hash);
+    if (sto) { mostrarSanto(sto[1]); return; }
     const exa = /^#\/exame(?:\/(\d{1,2}))?$/.exec(location.hash);
     if (exa) { mostrarExame(exa[1]); return; }
     const lec = /^#\/lectio(?:\/(\d))?$/.exec(location.hash);

@@ -724,3 +724,8 @@ a.btn-secundario { color: var(--texto); }
   .topo, .menu, .barra-audio, .nav-cap, .acoes-versiculo, .pular, .lateral { display: none !important; }
   body { background: #fff; color: #000; }
 }
+
+/* ---------- Santo do dia ---------- */
+.santo-quem { margin: -.15rem 0 .7rem; color: var(--suave); font-size: .95rem; }
+.santo-hoje { margin: 1rem 0 0; text-align: center; }
+.santo-hoje a { color: var(--acento); font-weight: 600; }
