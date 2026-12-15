@@ -1030,7 +1030,13 @@
     $('#saudacao').textContent = h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
     $('#inicio-data').textContent = agora.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
     const santoHoje = SANTOS[chaveSanto(agora)];
-    if (santoHoje) $('#cartao-santo-sub').textContent = santoHoje[0];
+    $('#santo-banner').hidden = !santoHoje;
+    if (santoHoje) {
+      $('#santo-banner-data').textContent = dataBr(agora);
+      $('#santo-banner-nome').textContent = santoHoje[0];
+      $('#santo-banner-quem').textContent = santoHoje[1];
+      $('#santo-banner-resumo').textContent = santoHoje[2];
+    }
     obterLiturgia(dataIso(agora)).then((d) => { if (d.liturgia) $('#cartao-liturgia-sub').textContent = d.liturgia; }).catch(() => {});
     document.title = 'Início';
     window.scrollTo(0, 0);

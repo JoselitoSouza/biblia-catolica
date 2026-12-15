@@ -729,3 +729,13 @@ a.btn-secundario { color: var(--texto); }
 .santo-quem { margin: -.15rem 0 .7rem; color: var(--suave); font-size: .95rem; }
 .santo-hoje { margin: 1rem 0 0; text-align: center; }
 .santo-hoje a { color: var(--acento); font-weight: 600; }
+/* Banner do santo do dia no Início, no mesmo estilo das notícias */
+.santo-faixa {
+  position: relative; display: flex; align-items: flex-end; box-sizing: border-box; min-height: 190px; width: 100%; overflow: hidden; color: #fff; text-decoration: none;
+  background: linear-gradient(140deg, var(--heroi-a), var(--heroi-b)); border-radius: var(--r-g); box-shadow: var(--sombra);
+}
+.santo-faixa:focus-visible { outline: 3px solid #fff; outline-offset: -5px; }
+.santo-faixa .not-texto { padding-top: 2.6rem; }
+.santo-faixa .not-resumo { -webkit-line-clamp: 3; line-clamp: 3; }
+.santo-marca { position: absolute; right: -18px; top: -22px; width: 170px; height: 170px; color: rgba(255, 255, 255, .13); }
+.santo-banner-quem { font-size: .85rem; color: rgba(255, 255, 255, .8); }
