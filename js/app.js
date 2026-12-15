@@ -246,6 +246,8 @@
       return `<p>${linhas.map((l) => trechoOracao(l).replace(/^([VR])\. /, '<b class="ora-vr">$1.</b> ')).join('<br>')}</p>`;
     }).join('');
   }
+  // Mostra um dos painéis da tela Orações: a lista, uma oração, o terço interativo ou as novenas.
+  const painelOracoes = (qual) => ['ora-indice', 'ora-leitura', 'ora-terco', 'ora-novenas'].forEach((id) => { $('#' + id).hidden = id !== qual; });
   const SETA_ORACAO = '<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function listarOracoes() {
     const filtro = semAcento($('#ora-filtro').value.trim());
@@ -266,9 +268,7 @@
     const vindoDaLista = !$('#oracoes').hidden && !$('#ora-indice').hidden;
     if (o && vindoDaLista) rolagemOracoes = window.scrollY;
     alternarTela('oracoes');
-    $('#ora-indice').hidden = !!o;
-    $('#ora-leitura').hidden = !o;
-    $('#ora-terco').hidden = true;
+    painelOracoes(o ? 'ora-leitura' : 'ora-indice');
     if (o) {
       const ant = o.cat.itens[o.pos - 1], prox = o.cat.itens[o.pos + 1];
       const hoje = Array.isArray(o.hoje) ? o.hoje[new Date().getDay()] : '';
@@ -284,6 +284,7 @@
       window.scrollTo(0, 0);
     } else {
       listarOracoes();
+      atualizarEntradaNovenas();
       document.title = 'Orações';
       window.scrollTo(0, id ? 0 : rolagemOracoes);
       rolagemOracoes = 0;
@@ -408,9 +409,7 @@
     pararAudio();
     limparSelecao();
     alternarTela('oracoes');
-    $('#ora-indice').hidden = true;
-    $('#ora-leitura').hidden = true;
-    $('#ora-terco').hidden = false;
+    painelOracoes('ora-terco');
     if (!pontosTerco) {
       desenharTerco();
       const doDia = TERCO.dias[new Date().getDay()];
@@ -450,6 +449,109 @@
   document.addEventListener('keydown', (e) => {
     if ($('#oracoes').hidden || $('#ora-terco').hidden || e.altKey || e.ctrlKey || e.metaKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || document.querySelector('dialog[open]')) return;
     if (e.key === 'ArrowRight') { e.preventDefault(); if (!passosTerco[terco.passo].fim) moverTerco(1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); moverTerco(-1); }
+  });
+
+  // ---------- Novenas ----------
+  const NOVENAS = window.NOVENAS || [];
+  const NOVENA_POR_ID = Object.fromEntries(NOVENAS.map((n) => [n.id, n]));
+  const NOVE = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+  let novenas = ler('novenas', {}); // { idDaNovena: { dia: 'AAAA-MM-DD' em que foi rezado } }
+  if (!novenas || typeof novenas !== 'object' || Array.isArray(novenas)) novenas = {};
+  const marcasNovena = (id) => (novenas[id] && typeof novenas[id] === 'object' ? novenas[id] : {});
+  const rezadosNovena = (id) => NOVE.filter((d) => marcasNovena(id)[d]).length;
+  // Dia a abrir: o que foi rezado hoje (para não adiantar o de amanhã) ou o primeiro ainda não rezado.
+  function diaDaNovena(id) {
+    const m = marcasNovena(id), hoje = dataIso(new Date());
+    return NOVE.filter((d) => m[d] === hoje).pop() || NOVE.find((d) => !m[d]) || 9;
+  }
+  const dataCurta = (iso) => { const [a, m, d] = String(iso).split('-').map(Number); return new Date(a, m - 1, d).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' }); };
+  function situacaoNovena(n) {
+    const r = rezadosNovena(n.id);
+    return r === 9 ? 'Concluída' : r ? `Em andamento · ${r} de 9 dias` : n.quando;
+  }
+  function textoDiaNovena(n, d) {
+    const dia = n.dias[d - 1];
+    return ['# Início', 'Em nome do Pai e do Filho e do Espírito Santo. Amém.', '> Apresente a Deus, em silêncio, a intenção desta novena.',
+      '# Palavra de Deus', `> Leia {${dia.ref}|${dia.destino}}.`, '# Meditação', dia.meditacao,
+      n.rubrica ? `> ${n.rubrica}` : '',
+      n.oracao ? `# Oração da novena\n\n${n.oracao.trim()}` : '',
+      ...(n.oracoes || []).map((id) => (ORACAO_POR_ID[id] ? `# ${ORACAO_POR_ID[id].nome}\n\n${ORACAO_POR_ID[id].texto.trim()}` : '')),
+    ].filter(Boolean).join('\n\n');
+  }
+  function atualizarEntradaNovenas() {
+    const emCurso = NOVENAS.find((n) => { const r = rezadosNovena(n.id); return r > 0 && r < 9; });
+    $('#nov-entrada').href = emCurso ? `#/novenas/${emCurso.id}` : '#/novenas';
+    $('#nov-entrada-sub').textContent = emCurso ? `Continuar: ${emCurso.nome} · ${rezadosNovena(emCurso.id)} de 9 dias` : 'Nove dias de oração, com acompanhamento de cada dia';
+  }
+  function desenharNovena(n, d) {
+    const m = marcasNovena(n.id), r = rezadosNovena(n.id), dia = n.dias[d - 1], hoje = dataIso(new Date());
+    const proximo = NOVE.find((x) => !m[x]);
+    const bolinhas = NOVE.map((x) => `<li><a href="#/novenas/${n.id}/${x}" class="${m[x] ? 'feito' : ''}"${x === d ? ' aria-current="true"' : ''} aria-label="Dia ${x}${m[x] ? ', rezado' : ''}">${m[x] ? '✓' : x}</a></li>`).join('');
+    let rodape;
+    if (m[d]) {
+      rodape = `<p class="nov-feito"><b>✓ Dia ${d} rezado</b> em ${escHtml(dataCurta(m[d]))}.</p>`
+        + (r === 9 ? '<p class="nov-fim"><b>Novena concluída.</b> Deus seja louvado pelos nove dias de oração! Continue confiando a ele a sua intenção.</p>'
+          : m[d] === hoje ? `<p class="nov-aviso">Volte amanhã para rezar o dia ${proximo}.</p>` : '')
+        + '<div class="nov-botoes">'
+        + (r < 9 ? `<a class="btn-primario" href="#/novenas/${n.id}/${proximo}">Ir para o dia ${proximo}</a>` : '<button type="button" class="btn-primario" data-novena="recomecar">Rezar esta novena de novo</button>')
+        + `<button type="button" class="btn-texto" data-novena="desmarcar">Desmarcar o dia ${d}</button></div>`;
+    } else {
+      rodape = `<div class="nov-botoes"><button type="button" class="btn-primario" data-novena="marcar">Marcar o dia ${d} como rezado</button>`
+        + (r ? '<button type="button" class="btn-texto" data-novena="recomecar">Recomeçar a novena</button>' : '') + '</div>';
+    }
+    $('#ora-novenas').innerHTML = '<a class="ora-voltar" href="#/novenas">← Novenas</a>'
+      + `<p class="sobrelinha">Novena</p><h1>${escHtml(n.nome)}</h1>`
+      + `<p class="nov-desc">${escHtml(n.desc)} <span>${escHtml(n.quando)}.</span></p>`
+      + `<nav aria-label="Dias da novena"><ol class="nov-dias">${bolinhas}</ol></nav>`
+      + `<p class="nov-progresso" aria-live="polite">${r === 0 ? 'Nenhum dia rezado ainda' : r === 9 ? 'Os nove dias foram rezados' : `${r} de 9 dias rezados`}</p>`
+      + `<section class="nov-dia" data-id="${n.id}" data-dia="${d}"><p class="sobrelinha">Dia ${d} de 9</p><h2 class="nov-tema">${escHtml(dia.tema)}</h2>`
+      + `<div class="ora-texto">${htmlOracao(textoDiaNovena(n, d))}</div><div class="nov-rodape">${rodape}</div></section>`;
+  }
+  function mostrarNovenas(id, diaPedido) {
+    const n = id ? NOVENA_POR_ID[id] : null;
+    pararAudio();
+    limparSelecao();
+    alternarTela('oracoes');
+    painelOracoes('ora-novenas');
+    if (n) {
+      const d = Number(diaPedido) || diaDaNovena(n.id);
+      desenharNovena(n, d);
+      document.title = `${n.nome} — dia ${d}`;
+    } else {
+      const ordem = (x) => { const r = rezadosNovena(x.id); return r > 0 && r < 9 ? 0 : 1; };
+      $('#ora-novenas').innerHTML = '<a class="ora-voltar" href="#/oracoes">← Todas as orações</a><h1>Novenas</h1>'
+        + '<p class="nov-desc">Escolha uma novena e reze um dia por vez. O aplicativo guarda neste aparelho os dias já rezados e abre no dia em que você parou.</p>'
+        + '<ul class="nov-lista">' + [...NOVENAS].sort((a, b) => ordem(a) - ordem(b)).map((x) => {
+          const r = rezadosNovena(x.id);
+          return `<li><a href="#/novenas/${x.id}"><span><b>${escHtml(x.nome)}</b><small class="${r ? 'ativa' : ''}">${escHtml(situacaoNovena(x))}</small></span>${SETA_ORACAO}</a></li>`;
+        }).join('') + '</ul>';
+      document.title = 'Novenas';
+    }
+    window.scrollTo(0, 0);
+    if (!primeira) { $('#anuncio').textContent = n ? n.nome : 'Novenas'; $('#oracoes').focus({ preventScroll: true }); }
+    primeira = false;
+  }
+  $('#ora-novenas').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-novena]'), sec = $('#ora-novenas .nov-dia');
+    if (!b || !sec) return;
+    const n = NOVENA_POR_ID[sec.dataset.id], d = Number(sec.dataset.dia), acao = b.dataset.novena;
+    if (acao === 'marcar') {
+      novenas[n.id] = { ...marcasNovena(n.id), [d]: dataIso(new Date()) };
+      if (navigator.vibrate) navigator.vibrate(rezadosNovena(n.id) === 9 ? [120, 80, 120, 80, 250] : 60);
+      anunciar(rezadosNovena(n.id) === 9 ? 'Novena concluída' : `Dia ${d} marcado como rezado`);
+    } else if (acao === 'desmarcar') {
+      const m = { ...marcasNovena(n.id) };
+      delete m[d];
+      if (Object.keys(m).length) novenas[n.id] = m; else delete novenas[n.id];
+    } else if (acao === 'recomecar') {
+      if (!window.confirm(`Recomeçar a ${n.nome}? Os dias marcados serão apagados.`)) return;
+      delete novenas[n.id];
+      guardarLocal('novenas', novenas);
+      if (location.hash === `#/novenas/${n.id}`) mostrarNovenas(n.id); else location.hash = `#/novenas/${n.id}`;
+      return;
+    } else return;
+    guardarLocal('novenas', novenas);
+    desenharNovena(n, d);
   });
 
   // ---------- Favoritos (capítulos) ----------
@@ -594,6 +696,8 @@
     if (location.hash !== '#/terco') soltarTela();
     if (location.hash === '#/liturgia') { mostrarLiturgia(); return; }
     if (location.hash === '#/terco') { mostrarTerco(); return; }
+    const nov = /^#\/novenas(?:\/([a-z0-9-]+)(?:\/([1-9]))?)?$/.exec(location.hash);
+    if (nov) { mostrarNovenas(nov[1], nov[2]); return; }
     const ora = /^#\/oracoes(?:\/([a-z0-9-]+))?$/.exec(location.hash);
     if (ora) { mostrarOracoes(ora[1]); return; }
     const ped = /^#\/pedidos(?:\/(comunidade))?$/.exec(location.hash);
