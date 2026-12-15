@@ -270,6 +270,13 @@ button:active:not(:disabled) { transform: scale(.97); }
 .v.destacado { background: var(--destaque); }
 .v.selecionado { background: var(--selecao); text-decoration: underline dotted; text-underline-offset: .25em; }
 .v.lendo { background: var(--lendo); }
+.oracoes .lendo { background: var(--lendo); box-shadow: 0 0 0 5px var(--lendo); border-radius: 4px; }
+.btn-ouvir-texto { display: inline-flex; align-items: center; gap: .45rem; }
+.btn-ouvir-texto[aria-pressed="true"] { background: var(--acento); border-color: var(--acento); color: var(--sobre-acento); }
+.ora-acoes { margin: 0 0 1.1rem; }
+.ora-acoes:empty { display: none; }
+.terco-audio { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; margin-top: 1.1rem; }
+.terco-audio p { flex: 1 1 12rem; margin: 0; font-size: .86rem; line-height: 1.4; color: var(--suave); }
 .capitulo.vermelho .wj { color: var(--jesus); }
 .fn {
   display: inline-block; font-family: var(--ui); font-size: .58em; line-height: 1.35; vertical-align: .5em; margin-left: .15em; padding: 0 .35em;
@@ -360,9 +367,24 @@ button:active:not(:disabled) { transform: scale(.97); }
 /* =====================================================================
    Orações
    ===================================================================== */
-.oracoes h1 { font-size: clamp(1.9rem, 7.5vw, 2.5rem); margin: 1rem 0 .9rem; }
-.ora-filtro { width: 100%; min-height: 48px; padding: .4rem 1.1rem; margin-bottom: .4rem; background: var(--painel); border: 1px solid var(--borda); border-radius: 999px; box-shadow: var(--sombra); }
-.ora-cat { margin-top: 1.6rem; }
+.oracoes h1 { font-size: clamp(1.9rem, 7.5vw, 2.5rem); margin: .6rem 0 .8rem; }
+.ora-filtro { width: 100%; min-height: 46px; padding: .4rem 1.1rem; margin: 0; background: var(--painel); border: 1px solid var(--borda); border-radius: 999px; box-shadow: var(--sombra); }
+.ora-destaques { display: flex; gap: .45rem; margin: .7rem -1.25rem 0; padding: 0 1.25rem .5rem; overflow-x: auto; scrollbar-width: none; }
+.ora-destaques::-webkit-scrollbar { display: none; }
+.ora-destaques a {
+  position: relative; flex: 1 0 4.6rem; display: flex; flex-direction: column; align-items: center; gap: .4rem; min-width: 0; padding: .6rem .15rem .55rem; background: var(--painel); color: var(--texto);
+  border: 1px solid var(--borda); border-radius: var(--r-m); box-shadow: var(--sombra); text-align: center; text-decoration: none; transition: border-color .15s;
+}
+.ora-destaques a:hover { border-color: var(--acento); }
+.ora-destaques svg { flex: none; box-sizing: content-box; padding: 8px; background: var(--acento-suave); color: var(--acento); border-radius: 50%; }
+.ora-destaques b { display: block; max-width: 100%; font-size: .74rem; font-weight: 700; line-height: 1.15; }
+.ora-destaques a.andamento::after { content: ""; position: absolute; top: 7px; right: 7px; width: 9px; height: 9px; background: var(--ouro); border: 2px solid var(--painel); border-radius: 50%; }
+.ora-atalhos { display: flex; gap: .4rem; margin: .8rem -1.25rem 0; padding: 0 1.25rem .2rem; overflow-x: auto; scrollbar-width: none; }
+.ora-atalhos::-webkit-scrollbar { display: none; }
+.ora-atalhos button { flex: none; min-height: 36px; padding: 0 .85rem; background: var(--acento-suave); color: var(--acento); border: 0; border-radius: 999px; font-size: .84rem; font-weight: 600; white-space: nowrap; }
+.ora-atalhos button:hover { background: var(--selecao); }
+.ora-cat { margin-top: 1.4rem; }
+.ora-cat h2:focus { outline: none; }
 .ora-cat h2 { margin: 0; font-family: var(--titulo); font-size: 1.3rem; font-weight: 600; color: var(--acento); }
 .ora-desc { margin: .15rem 0 .7rem; color: var(--suave); font-size: .92rem; }
 .ora-cat ul { list-style: none; margin: 0; padding: 0; background: var(--painel); border: 1px solid var(--borda); border-radius: var(--r-m); box-shadow: var(--sombra); overflow: hidden; }
@@ -398,10 +420,6 @@ button:active:not(:disabled) { transform: scale(.97); }
 .ora-nav a:hover { border-color: var(--acento); color: var(--acento); }
 
 /* Novenas */
-.terco-entrada.nov-entrada { background: var(--painel); color: var(--texto); border: 1px solid var(--borda); }
-.terco-entrada.nov-entrada b { color: var(--acento); }
-.terco-entrada.nov-entrada small { color: var(--suave); opacity: 1; }
-.terco-entrada.nov-entrada svg { color: var(--suave); }
 .novenas h1 { margin-top: 0; }
 .nov-desc { margin: 0 0 1.2rem; color: var(--suave); line-height: 1.5; }
 .nov-desc span { display: block; margin-top: .3rem; font-size: .9rem; font-weight: 600; color: var(--ouro); }
@@ -436,16 +454,47 @@ button:active:not(:disabled) { transform: scale(.97); }
 .nov-botoes .btn-texto { padding: 0 .8rem; }
 
 /* Terço interativo */
-.terco-entrada {
-  display: flex; align-items: center; gap: .8rem; margin: 0 0 1rem; padding: 1rem 1.1rem; color: #fff; text-decoration: none;
-  background: linear-gradient(135deg, var(--heroi-a), var(--heroi-b)); border-radius: var(--r-g); box-shadow: var(--sombra);
-}
-.terco-entrada span { flex: 1; min-width: 0; }
-.terco-entrada b { display: block; font-family: var(--titulo); font-size: 1.25rem; font-weight: 600; }
-.terco-entrada small { display: block; margin-top: .15rem; font-size: .88rem; opacity: .88; }
-.terco-entrada svg { flex: none; }
-:root[data-tema="contraste"] .terco-entrada { border: 2px solid #fff; }
-a.btn-primario { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+a.btn-primario, a.btn-secundario { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+a.btn-secundario { color: var(--texto); }
+
+/* Lectio Divina guiada */
+.oracoes .lectio-cartao h1 { margin-bottom: .2rem; }
+.lectio-pergunta { margin: 0 0 1.1rem; font-family: var(--titulo); font-size: 1.15rem; font-style: italic; color: var(--suave); }
+.lectio-cartao { padding-bottom: 1.1rem; }
+.lectio-evangelho:not(:empty) { margin-top: .6rem; padding-top: 1.1rem; border-top: 1px solid var(--borda); }
+.lectio-evangelho .aviso { padding: .6rem 0; }
+.lectio-evangelho .ora-hoje { margin: 0; }
+.lectio-evangelho .ora-hoje small { font-weight: 400; color: var(--suave); }
+.lectio-reler summary { display: flex; align-items: center; min-height: 44px; font-weight: 600; color: var(--acento); cursor: pointer; }
+.lectio-reler[open] summary { margin-bottom: .6rem; }
+.lectio-silencio { margin: 1.2rem 0 .4rem; text-align: center; }
+.lectio-tempo { margin: 0; font-family: var(--titulo); font-size: 3rem; font-weight: 600; line-height: 1.1; color: var(--ouro); font-variant-numeric: tabular-nums; }
+.lectio-rotulo { display: block; margin: 1rem 0 .4rem; font-weight: 700; }
+.lectio-proposito { display: block; box-sizing: border-box; width: 100%; min-height: 5.500rem; padding: .7rem .9rem; background: var(--fundo); color: inherit; border: 1px solid var(--borda); border-radius: var(--r-p); font: inherit; line-height: 1.5; resize: vertical; }
+.lectio-nota { margin: .5rem 0 1.2rem; font-size: .88rem; color: var(--suave); line-height: 1.5; }
+.lectio-nota b { color: var(--texto); }
+
+/* Exame de consciência */
+.exame-lista { list-style: none; margin: 0 0 .4rem; padding: 0; }
+.exame-lista li + li { border-top: 1px solid var(--borda); }
+.exame-lista label { display: flex; align-items: flex-start; gap: .8rem; min-height: 48px; padding: .75rem 0; line-height: 1.45; cursor: pointer; }
+.exame-lista input { flex: none; width: 1.35rem; height: 1.35rem; margin: .1rem 0 0; accent-color: var(--acento); }
+.exame-lista input:checked + span { color: var(--acento); font-weight: 600; }
+.exame-resumo h2:first-child { margin-top: 0; }
+.exame-privado { margin: 1rem 0 0; padding-top: .8rem; border-top: 1px solid var(--borda); font-size: .82rem; line-height: 1.45; color: var(--suave); }
+.exame-apagar { margin-top: 1.2rem; }
+.exame-apagar .lectio-nota { margin-bottom: 0; }
+.exame .via-acoes .btn-secundario + .btn-primario, .exame .via-acoes .btn-primario { white-space: nowrap; }
+
+/* Via-Sacra passo a passo */
+.via-passos { display: flex; gap: 3px; list-style: none; margin: .2rem 0 1rem; padding: 0; }
+.via-passos li { flex: 1; height: 4px; border-radius: 2px; background: var(--borda); }
+.via-passos li.feita { background: var(--ouro); }
+.via-passos li.atual { background: var(--acento); }
+.via-cartao { padding: 1.2rem 1.2rem .6rem; background: var(--painel); border: 1px solid var(--borda); border-radius: var(--r-g); box-shadow: var(--sombra); }
+.via-numeral { margin: .1rem 0 .1rem; font-family: var(--titulo); font-size: 2.6rem; font-weight: 600; line-height: 1; color: var(--ouro); }
+.oracoes .via-cartao h1 { margin: 0 0 1.1rem; font-size: clamp(1.5rem, 6vw, 1.9rem); color: var(--acento); }
+
 .terco-rezar { font-family: var(--ui); font-size: 1rem; }
 .terco-grupos { display: flex; gap: .2rem; padding: .25rem; background: var(--acento-suave); border-radius: 999px; }
 .terco-grupos button {

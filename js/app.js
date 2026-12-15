@@ -247,7 +247,18 @@
     }).join('');
   }
   // Mostra um dos painéis da tela Orações: a lista, uma oração, o terço interativo ou as novenas.
-  const painelOracoes = (qual) => ['ora-indice', 'ora-leitura', 'ora-terco', 'ora-novenas'].forEach((id) => { $('#' + id).hidden = id !== qual; });
+  const painelOracoes = (qual) => ['ora-indice', 'ora-leitura', 'ora-terco', 'ora-novenas', 'ora-via', 'ora-lectio', 'ora-exame'].forEach((id) => { $('#' + id).hidden = id !== qual; });
+  const ICONE_SOM = '<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 010 6M18 6.500a7.500 7.500 0 010 11"/></svg>';
+  // Botão que lê em voz alta o bloco indicado (seletor CSS); some se o navegador não tem voz.
+  const botaoOuvir = (alvo, rotulo) => (window.speechSynthesis
+    ? `<button type="button" class="btn-secundario btn-ouvir-texto" data-ouvir="${alvo}" data-rotulo="${escHtml(rotulo)}" aria-pressed="false">${ICONE_SOM}<span>Ouvir</span></button>` : '');
+  $('#oracoes').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-ouvir]');
+    if (!b) return;
+    if (b.getAttribute('aria-pressed') === 'true') { pararAudio(); return; }
+    const alvo = document.querySelector(b.dataset.ouvir);
+    if (alvo && ouvirTrechos(trechosDe(alvo), { rotulo: 'Ouvindo: ' + b.dataset.rotulo })) { b.setAttribute('aria-pressed', 'true'); b.querySelector('span').textContent = 'Parar'; }
+  });
   const SETA_ORACAO = '<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function listarOracoes() {
     const filtro = semAcento($('#ora-filtro').value.trim());
@@ -258,8 +269,17 @@
         + itens.map((o) => `<li><a href="#/oracoes/${o.id}"><span>${escHtml(o.nome)}</span>${SETA_ORACAO}</a></li>`).join('') + '</ul></section>';
     }).join('');
     $('#ora-lista').innerHTML = html || '<p class="aviso">Nenhuma oração encontrada.</p>';
+    $('#ora-destaques').hidden = !!filtro; // durante a busca, só os resultados
+    $('#ora-atalhos').hidden = !!filtro;
   }
   $('#ora-filtro').addEventListener('input', listarOracoes);
+  // Atalhos: um toque leva à categoria na lista.
+  const CATEGORIA_CURTA = { diarias: 'Diárias', consagracao: 'Consagração', horas: 'Liturgia das Horas', tercos: 'Terços', marianas: 'Nossa Senhora', santos: 'Santos', eucaristia: 'Eucaristia', outras: 'Outras' };
+  $('#ora-atalhos').innerHTML = ORACOES.map((c) => `<button type="button" data-cat="${c.id}">${escHtml(CATEGORIA_CURTA[c.id] || c.nome)}</button>`).join('');
+  $('#ora-atalhos').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-cat]'), alvo = b && document.getElementById('ora-cat-' + b.dataset.cat);
+    if (alvo) { alvo.scrollIntoView({ block: 'start' }); alvo.setAttribute('tabindex', '-1'); alvo.focus({ preventScroll: true }); }
+  });
   let rolagemOracoes = 0; // para voltar ao mesmo ponto da lista depois de ler uma oração
   function mostrarOracoes(id) {
     pararAudio();
@@ -275,6 +295,8 @@
       $('#ora-leitura').innerHTML = '<a class="ora-voltar" href="#/oracoes">← Todas as orações</a>'
         + `<p class="sobrelinha">${escHtml(o.cat.nome)}</p><h1>${escHtml(o.nome)}</h1>`
         + (hoje ? `<p class="ora-hoje">${trechoOracao(hoje)}</p>` : '')
+        + `<p class="ora-acoes">${botaoOuvir('#ora-leitura', o.nome)}</p>`
+        + (o.id === 'via-sacra' && window.VIA_SACRA ? '<p><a class="btn-primario terco-rezar" href="#/via-sacra">Rezar a Via-Sacra passo a passo</a></p>' : '')
         + (o.id === 'santo-terco' && window.TERCO ? '<p><a class="btn-primario terco-rezar" href="#/terco">Rezar o terço interativo</a></p>' : '')
         + `<div class="ora-texto">${htmlOracao(o.texto)}</div>`
         + '<nav class="ora-nav" aria-label="Outras orações">'
@@ -390,19 +412,36 @@
     // Se a pessoa rolou a página para ler uma oração longa, volta ao início do cartão.
     const topo = $('#terco-cartao').getBoundingClientRect().top;
     if (topo < 0) window.scrollBy(0, topo - 70);
+    if (tercoAudio) falarPassoTerco();
+  }
+  // Terço falado: lê a oração da conta atual e passa sozinho para a próxima, até o fim.
+  let tercoAudio = false;
+  function marcarTercoAudio(ligado) {
+    tercoAudio = ligado;
+    $('#terco-ouvir').setAttribute('aria-pressed', String(ligado));
+    $('#terco-ouvir span').textContent = ligado ? 'Parar o áudio' : 'Ouvir o terço';
+  }
+  function falarPassoTerco() {
+    const p = passosTerco[terco.passo], t = trechosDe($('#terco-cartao'));
+    if (p.misterio && t.length) t[0] = { el: t[0].el, texto: `${p.onde}. ${p.titulo}.` };
+    else if (!p.fim && t.length > 1) t.shift(); // nas contas, só a oração (sem repetir o nome dela)
+    const ok = ouvirTrechos(t, { rotulo: 'Ouvindo o terço', rolar: false, aoParar: () => marcarTercoAudio(false),
+      aoFim: () => { if (p.fim || !tercoAudio) return false; moverTerco(1); return true; } });
+    if (!ok) marcarTercoAudio(false);
   }
 
+  const oracaoGuiadaAberta = () => !$('#oracoes').hidden && ['ora-terco', 'ora-via', 'ora-lectio'].some((id) => !$('#' + id).hidden);
   async function prenderTela() { // mantém a tela acesa enquanto se reza
     try {
       if (!navigator.wakeLock || travaTela) return;
       const trava = await navigator.wakeLock.request('screen');
-      if ($('#ora-terco').hidden || $('#oracoes').hidden) { trava.release().catch(() => {}); return; }
+      if (!oracaoGuiadaAberta()) { trava.release().catch(() => {}); return; }
       travaTela = trava;
       trava.addEventListener('release', () => { if (travaTela === trava) travaTela = null; });
     } catch { /* sem permissão ou sem suporte */ }
   }
   function soltarTela() { if (travaTela) { travaTela.release().catch(() => {}); travaTela = null; } }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('#oracoes').hidden && !$('#ora-terco').hidden) prenderTela(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && oracaoGuiadaAberta()) prenderTela(); });
 
   function mostrarTerco() {
     if (!TERCO) { mostrarOracoes(); return; }
@@ -414,6 +453,7 @@
       desenharTerco();
       const doDia = TERCO.dias[new Date().getDay()];
       $('#terco-grupos').innerHTML = TERCO.misterios.map((g) => `<button type="button" data-grupo="${g.id}" aria-label="${escHtml(g.nome)}${g.id === doDia ? ' (de hoje)' : ''}">${escHtml(g.curto)}${g.id === doDia ? '<small>hoje</small>' : ''}</button>`).join('');
+      $('#terco-ouvir').hidden = !window.speechSynthesis;
       $('#terco-vibrar').checked = ler('tercoVibrar', true);
       $('#terco-vibrar-rotulo').hidden = !navigator.vibrate;
       $('#terco-sem-vibrar').hidden = !!navigator.vibrate;
@@ -437,13 +477,16 @@
   $('#terco-reiniciar').addEventListener('click', () => {
     if (terco.passo > 0 && !passosTerco[terco.passo].fim && !window.confirm('Recomeçar o terço desde o início?')) return;
     terco.passo = 0; atualizarTerco(); window.scrollTo(0, 0);
+    if (tercoAudio) falarPassoTerco();
   });
+  $('#terco-ouvir').addEventListener('click', () => { if (tercoAudio) { pararAudio(); return; } marcarTercoAudio(true); falarPassoTerco(); });
   $('#terco-grupos').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-grupo]');
     if (!b || b.dataset.grupo === terco.grupo) return;
     terco.grupo = b.dataset.grupo; // a posição é mantida: só mudam os mistérios
     passosTerco = montarPassos(grupoTerco(terco.grupo));
     atualizarTerco();
+    if (tercoAudio) falarPassoTerco();
   });
   $('#terco-vibrar').addEventListener('change', (e) => { guardarLocal('tercoVibrar', e.target.checked); if (e.target.checked && navigator.vibrate) navigator.vibrate(VIB_CONTA); });
   document.addEventListener('keydown', (e) => {
@@ -478,10 +521,17 @@
       ...(n.oracoes || []).map((id) => (ORACAO_POR_ID[id] ? `# ${ORACAO_POR_ID[id].nome}\n\n${ORACAO_POR_ID[id].texto.trim()}` : '')),
     ].filter(Boolean).join('\n\n');
   }
+  // Atalhos do topo da tela Orações: um ponto dourado marca o que foi começado e não terminado.
   function atualizarEntradaNovenas() {
+    const marcar = (id, emAndamento, rotulo) => { const a = $(id); a.classList.toggle('andamento', !!emAndamento); a.setAttribute('aria-label', rotulo + (emAndamento ? ' (em andamento)' : '')); };
     const emCurso = NOVENAS.find((n) => { const r = rezadosNovena(n.id); return r > 0 && r < 9; });
     $('#nov-entrada').href = emCurso ? `#/novenas/${emCurso.id}` : '#/novenas';
-    $('#nov-entrada-sub').textContent = emCurso ? `Continuar: ${emCurso.nome} · ${rezadosNovena(emCurso.id)} de 9 dias` : 'Nove dias de oração, com acompanhamento de cada dia';
+    marcar('#nov-entrada', emCurso, emCurso ? `Novenas: ${emCurso.nome}, ${rezadosNovena(emCurso.id)} de 9 dias` : 'Novenas');
+    const t = ler('terco', null);
+    marcar('#terco-entrada', TERCO && t && t.dia === dataIso(new Date()) && t.passo > 0 && t.passo < 67, 'Terço interativo');
+    marcar('#via-entrada', viaEmCurso(), 'Via-Sacra passo a passo');
+    marcar('#lectio-entrada', lectioEmCurso(), 'Lectio Divina guiada');
+    marcar('#exame-entrada', exameTemMarcas(), 'Exame de consciência');
   }
   function desenharNovena(n, d) {
     const m = marcasNovena(n.id), r = rezadosNovena(n.id), dia = n.dias[d - 1], hoje = dataIso(new Date());
@@ -504,7 +554,7 @@
       + `<p class="nov-desc">${escHtml(n.desc)} <span>${escHtml(n.quando)}.</span></p>`
       + `<nav aria-label="Dias da novena"><ol class="nov-dias">${bolinhas}</ol></nav>`
       + `<p class="nov-progresso" aria-live="polite">${r === 0 ? 'Nenhum dia rezado ainda' : r === 9 ? 'Os nove dias foram rezados' : `${r} de 9 dias rezados`}</p>`
-      + `<section class="nov-dia" data-id="${n.id}" data-dia="${d}"><p class="sobrelinha">Dia ${d} de 9</p><h2 class="nov-tema">${escHtml(dia.tema)}</h2>`
+      + `<section class="nov-dia" data-id="${n.id}" data-dia="${d}"><p class="sobrelinha">Dia ${d} de 9</p><h2 class="nov-tema">${escHtml(dia.tema)}</h2><p class="ora-acoes">${botaoOuvir('#ora-novenas .nov-dia', `${n.nome}, dia ${d}`)}</p>`
       + `<div class="ora-texto">${htmlOracao(textoDiaNovena(n, d))}</div><div class="nov-rodape">${rodape}</div></section>`;
   }
   function mostrarNovenas(id, diaPedido) {
@@ -552,6 +602,240 @@
     } else return;
     guardarLocal('novenas', novenas);
     desenharNovena(n, d);
+  });
+
+  // ---------- Via-Sacra passo a passo ----------
+  // Passos: 0 = abertura, 1 a 14 = estações, 15 = conclusão. Cada passo tem o seu endereço (#/via-sacra/3).
+  const VIA = window.VIA_SACRA || null;
+  const ROMANOS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV'];
+  const viaEmCurso = () => { const s = ler('viaSacra', null); return s && s.dia === dataIso(new Date()) && s.passo >= 1 && s.passo <= 14 ? s.passo : 0; };
+  function mostrarVia(pedido) {
+    if (!VIA) { mostrarOracoes(); return; }
+    pararAudio();
+    limparSelecao();
+    alternarTela('oracoes');
+    painelOracoes('ora-via');
+    // Sem número no endereço, retoma a estação em que a pessoa parou hoje.
+    let p = pedido === undefined ? viaEmCurso() : Number(pedido);
+    if (!(p >= 0 && p <= 15)) p = 0;
+    guardarLocal('viaSacra', { passo: p, dia: dataIso(new Date()) });
+    const e = VIA.estacoes[p - 1];
+    const barra = '<ol class="via-passos" aria-hidden="true">' + ROMANOS.map((_, i) => `<li class="${i + 1 < p ? 'feita' : i + 1 === p ? 'atual' : ''}"></li>`).join('') + '</ol>';
+    let sobre, titulo, texto, botoes;
+    if (e) {
+      sobre = `${p}ª estação de 14`;
+      titulo = e.titulo;
+      texto = ['V. Nós vos adoramos, Senhor Jesus Cristo, e vos bendizemos.\nR. Porque pela vossa santa cruz remistes o mundo.',
+        `> Leia {${e.ref}|${e.destino}}.`, '# Meditação', e.meditacao, e.silencio ? '> Ajoelhe-se, se puder, e fique um instante em silêncio.' : '',
+        '# Oração', e.oracao, '> {Pai-Nosso|oracoes/pai-nosso}, {Ave-Maria|oracoes/ave-maria} e {Glória ao Pai|oracoes/gloria-ao-pai}.'].filter(Boolean).join('\n\n');
+      botoes = `<a class="btn-secundario" href="#/via-sacra/${p - 1}">Anterior</a><a class="btn-primario" href="#/via-sacra/${p + 1}">${p === 14 ? 'Conclusão' : 'Próxima estação'}</a>`;
+    } else if (p === 15) {
+      sobre = 'Conclusão'; titulo = 'Ao fim do caminho'; texto = VIA.conclusao;
+      botoes = '<a class="btn-secundario" href="#/via-sacra/14">Anterior</a><a class="btn-primario" href="#/oracoes">Concluir</a>';
+    } else {
+      sobre = 'Catorze estações'; titulo = 'Via-Sacra'; texto = VIA.abertura;
+      botoes = '<a class="btn-primario" href="#/via-sacra/1">Começar pela 1ª estação</a>';
+    }
+    $('#ora-via').innerHTML = '<a class="ora-voltar" href="#/oracoes">← Todas as orações</a>' + barra
+      + `<div class="via-cartao"><p class="sobrelinha">${sobre}</p>${e ? `<p class="via-numeral" aria-hidden="true">${ROMANOS[p - 1]}</p>` : ''}`
+      + `<h1>${escHtml(titulo)}</h1><p class="ora-acoes">${botaoOuvir('#ora-via .via-cartao', e ? `${p}ª estação` : titulo)}</p><div class="ora-texto">${htmlOracao(texto)}</div></div>`
+      + `<nav class="terco-acoes via-acoes" aria-label="Estações">${botoes}</nav>`;
+    document.title = e ? `${p}ª estação — Via-Sacra` : 'Via-Sacra';
+    prenderTela();
+    window.scrollTo(0, 0);
+    if (!primeira) { $('#anuncio').textContent = e ? `${p}ª estação: ${e.titulo}` : titulo; $('#oracoes').focus({ preventScroll: true }); }
+    primeira = false;
+  }
+  document.addEventListener('keydown', (e) => {
+    const painel = ['ora-via', 'ora-lectio', 'ora-exame'].find((id) => !$('#' + id).hidden);
+    if ($('#oracoes').hidden || !painel || e.altKey || e.ctrlKey || e.metaKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || document.querySelector('dialog[open]')) return;
+    const alvo = e.key === 'ArrowRight' ? $(`#${painel} .via-acoes .btn-primario`) : e.key === 'ArrowLeft' ? $(`#${painel} .via-acoes .btn-secundario`) : null;
+    if (alvo) { e.preventDefault(); location.hash = alvo.getAttribute('href'); }
+  });
+
+  // ---------- Lectio Divina guiada ----------
+  // Passos: 0 = preparação, 1 a 4 = leitura, meditação, oração e contemplação, 5 = ação e conclusão.
+  const LECTIO = [
+    { nome: 'Leitura', latim: 'Lectio', pergunta: 'O que o texto diz?',
+      guia: '> Leia o Evangelho devagar, se possível em voz baixa, duas vezes. Repare nas pessoas, nos gestos e nas palavras. Guarde a palavra ou a frase que mais chamou a sua atenção.' },
+    { nome: 'Meditação', latim: 'Meditatio', pergunta: 'O que o texto diz a mim?',
+      guia: '> Volte à palavra ou frase que tocou você e repita-a interiormente, sem pressa.\n\n- O que Jesus diz ou faz neste Evangelho?\n- Com quem eu me pareço nesta passagem?\n- O que esta Palavra ilumina na minha vida hoje: uma alegria, uma ferida, uma decisão?\n- Há algo que ela me convida a mudar?' },
+    { nome: 'Oração', latim: 'Oratio', pergunta: 'O que eu digo a Deus?',
+      guia: '> Responda a Deus com as suas palavras, como quem fala com um amigo. Deixe a oração nascer do que você meditou.\n\n- Louve e agradeça pelo que a Palavra mostrou.\n- Peça perdão pelo que ela revelou de errado.\n- Peça a graça de que você precisa para viver o que ouviu.\n- Reze por alguém que este Evangelho trouxe à sua lembrança.' },
+    { nome: 'Contemplação', latim: 'Contemplatio', pergunta: 'Permanecer com Deus',
+      guia: '> Deixe as palavras de lado e fique em silêncio na presença de Deus. Não é preciso pensar nem sentir nada de especial: basta estar com ele e deixar-se olhar por ele.\n\n> Se vier distração, volte com calma à palavra que você guardou.' },
+  ];
+  const SILENCIO_MIN = 3;
+  let timerSilencio = null;
+  const lectioDeHoje = () => { const s = ler('lectio', null); return s && s.dia === dataIso(new Date()) ? s : { passo: 0, dia: dataIso(new Date()), proposito: '' }; };
+  const lectioEmCurso = () => { const p = lectioDeHoje().passo; return p >= 1 && p <= 4 ? p : 0; };
+  function pararSilencio() { if (timerSilencio) { clearInterval(timerSilencio); timerSilencio = null; } }
+  const htmlEvangelho = (ev) => (ev.referencia ? `<p class="lit-ref">${escHtml(ev.referencia)}</p>` : '')
+    + (ev.titulo ? `<p class="lit-titulo">${escHtml(ev.titulo)}</p>` : '') + `<div class="lit-texto">${textoLiturgico(ev.texto)}</div>`;
+  async function carregarEvangelhoLectio(p) {
+    const alvo = $('#lectio-evangelho');
+    if (!alvo) return;
+    alvo.innerHTML = '<p class="aviso">Carregando o Evangelho de hoje…</p>';
+    let html;
+    try {
+      const d = await obterLiturgia(dataIso(new Date()));
+      const lista = (Array.isArray(d.leituras.evangelho) ? d.leituras.evangelho : []).filter((x) => x && x.texto);
+      if (!lista.length) throw new Error('sem evangelho');
+      const ev = lista[0];
+      const outras = lista.length > 1 ? '<p class="ora-rubrica">Hoje há mais de uma opção de Evangelho; as outras estão na <a href="#/liturgia">Liturgia Diária</a>.</p>' : '';
+      if (p === 0) html = `<p class="ora-hoje">Evangelho de hoje: ${escHtml(ev.referencia || '')}${d.liturgia ? `<br><small>${escHtml(d.liturgia)}</small>` : ''}</p>`;
+      else if (p === 1) html = htmlEvangelho(ev) + outras;
+      else html = `<details class="lectio-reler"><summary>Reler o Evangelho${ev.referencia ? ` (${escHtml(ev.referencia)})` : ''}</summary>${htmlEvangelho(ev)}</details>`;
+    } catch {
+      html = '<p class="aviso" role="alert">Não foi possível carregar o Evangelho de hoje. Verifique a internet.</p><p class="aviso"><button type="button" id="lectio-tentar" class="btn-secundario">Tentar de novo</button></p>';
+    }
+    const atual = $('#lectio-evangelho'); // a pessoa pode ter mudado de passo enquanto carregava
+    if (atual && Number(atual.dataset.passo) === p && !$('#ora-lectio').hidden) atual.innerHTML = html;
+  }
+  function mostrarLectio(pedido) {
+    pararAudio();
+    limparSelecao();
+    pararSilencio();
+    alternarTela('oracoes');
+    painelOracoes('ora-lectio');
+    const salvo = lectioDeHoje();
+    let p = pedido === undefined ? lectioEmCurso() : Number(pedido);
+    if (!(p >= 0 && p <= 5)) p = 0;
+    guardarLocal('lectio', { ...salvo, passo: p });
+    const passo = LECTIO[p - 1];
+    const barra = '<ol class="via-passos" aria-hidden="true">' + LECTIO.map((_, i) => `<li class="${i + 1 < p ? 'feita' : i + 1 === p ? 'atual' : ''}"></li>`).join('') + '</ol>';
+    const evangelho = `<div id="lectio-evangelho" class="lectio-evangelho" data-passo="${p}"></div>`;
+    let sobre, titulo, corpo, botoes;
+    if (passo) {
+      sobre = `Passo ${p} de 4 · ${passo.latim}`; titulo = passo.nome;
+      corpo = `<p class="lectio-pergunta">${escHtml(passo.pergunta)}</p><div class="ora-texto">${htmlOracao(passo.guia)}</div>`
+        + (p === 4 ? `<div class="lectio-silencio" id="lectio-silencio"><button type="button" class="btn-secundario" data-silencio="iniciar">Fazer ${SILENCIO_MIN} minutos de silêncio</button></div>` : evangelho);
+      botoes = `<a class="btn-secundario" href="#/lectio/${p - 1}">Anterior</a><a class="btn-primario" href="#/lectio/${p + 1}">${p === 4 ? 'Concluir' : `${LECTIO[p].nome} →`}</a>`;
+    } else if (p === 5) {
+      sobre = 'Ação'; titulo = 'Viver a Palavra';
+      corpo = '<div class="ora-texto">' + htmlOracao('> A Palavra rezada pede um passo concreto. Escolha um gesto simples para viver hoje o que você ouviu.') + '</div>'
+        + '<label class="lectio-rotulo" for="lectio-proposito">Meu propósito para hoje</label>'
+        + `<textarea id="lectio-proposito" class="lectio-proposito" maxlength="300" placeholder="Escreva aqui, se quiser…">${escHtml(salvo.proposito || '')}</textarea>`
+        + '<p class="lectio-nota">Fica guardado só neste aparelho, até o fim do dia.</p>'
+        + '<div class="ora-texto">' + htmlOracao('# Para terminar\n\n> Reze o {Pai-Nosso|oracoes/pai-nosso}.\n\nGlória ao Pai e ao Filho e ao Espírito Santo.\nComo era no princípio, agora e sempre. Amém.') + '</div>';
+      botoes = '<a class="btn-secundario" href="#/lectio/4">Anterior</a><a class="btn-primario" href="#/oracoes">Concluir</a>';
+    } else {
+      sobre = 'Leitura orante da Palavra'; titulo = 'Lectio Divina';
+      corpo = '<div class="ora-texto">' + htmlOracao('> Quatro passos para rezar com o Evangelho do dia: ler, meditar, rezar e contemplar. Reserve de dez a quinze minutos e um lugar tranquilo.') + '</div>' + evangelho
+        + (salvo.proposito ? `<p class="lectio-nota"><b>Seu propósito de hoje:</b> ${escHtml(salvo.proposito)}</p>` : '')
+        + '<div class="ora-texto">' + htmlOracao('# Invocação do Espírito Santo\n\nEm nome do Pai e do Filho e do Espírito Santo. Amém.\n\nVinde, Espírito Santo, enchei os corações dos vossos fiéis e acendei neles o fogo do vosso amor.\n\n> Faça um instante de silêncio e peça a graça de escutar o que Deus quer dizer a você hoje.') + '</div>';
+      botoes = '<a class="btn-primario" href="#/lectio/1">Começar pela leitura</a>';
+    }
+    $('#ora-lectio').innerHTML = '<a class="ora-voltar" href="#/oracoes">← Todas as orações</a>' + barra
+      + `<div class="via-cartao lectio-cartao"><p class="sobrelinha">${escHtml(sobre)}</p><h1>${escHtml(titulo)}</h1>${corpo}</div>`
+      + `<nav class="terco-acoes via-acoes" aria-label="Passos da Lectio Divina">${botoes}</nav>`;
+    if (p <= 3) carregarEvangelhoLectio(p);
+    prenderTela();
+    document.title = passo ? `${passo.nome} — Lectio Divina` : 'Lectio Divina';
+    window.scrollTo(0, 0);
+    if (!primeira) { $('#anuncio').textContent = passo ? `${passo.nome}: ${passo.pergunta}` : titulo; $('#oracoes').focus({ preventScroll: true }); }
+    primeira = false;
+  }
+  $('#ora-lectio').addEventListener('click', (e) => {
+    if (e.target.closest('#lectio-tentar')) { carregarEvangelhoLectio(Number($('#lectio-evangelho').dataset.passo)); return; }
+    const b = e.target.closest('button[data-silencio]'), caixa = $('#lectio-silencio');
+    if (!b || !caixa) return;
+    pararSilencio();
+    const inicio = `<button type="button" class="btn-secundario" data-silencio="iniciar">Fazer ${SILENCIO_MIN} minutos de silêncio</button>`;
+    if (b.dataset.silencio === 'parar') { caixa.innerHTML = inicio; return; }
+    const fim = Date.now() + SILENCIO_MIN * 60000;
+    caixa.innerHTML = '<p class="lectio-tempo" id="lectio-tempo" role="timer"></p><button type="button" class="btn-texto" data-silencio="parar">Parar</button>';
+    const tique = () => {
+      const el = $('#lectio-tempo'), falta = Math.max(0, Math.ceil((fim - Date.now()) / 1000));
+      if (!el) { pararSilencio(); return; }
+      el.textContent = `${Math.floor(falta / 60)}:${String(falta % 60).padStart(2, '0')}`;
+      if (falta > 0) return;
+      pararSilencio();
+      caixa.innerHTML = '<p class="lectio-nota"><b>Tempo de silêncio concluído.</b> Agradeça a Deus por este momento.</p>' + inicio;
+      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+      anunciar('Tempo de silêncio concluído');
+    };
+    tique();
+    timerSilencio = setInterval(tique, 500);
+  });
+  $('#ora-lectio').addEventListener('input', (e) => { if (e.target.id === 'lectio-proposito') guardarLocal('lectio', { ...lectioDeHoje(), proposito: e.target.value.slice(0, 300) }); });
+
+  // ---------- Exame de consciência ----------
+  // Passos: 0 = preparação, 1 a 10 = mandamentos, 11 = resumo e confissão.
+  // As marcações ficam só neste aparelho (guardarLocal): nunca entram na sincronização da conta.
+  const EXAME = window.EXAME || null;
+  const EXAME_VALIDADE = 30 * 24 * 3600 * 1000; // marcações antigas são apagadas sozinhas
+  const exameVazio = () => ({ marcas: {}, nota: '', quando: 0 });
+  function lerExame() {
+    const s = ler('exame', null);
+    if (!s || typeof s !== 'object' || !s.marcas || typeof s.marcas !== 'object') return exameVazio();
+    if (!s.quando || Date.now() - s.quando > EXAME_VALIDADE) { try { localStorage.removeItem('biblia.exame'); } catch { /* sem armazenamento */ } return exameVazio(); }
+    return { marcas: s.marcas, nota: String(s.nota || ''), quando: s.quando };
+  }
+  function guardarExame(x) {
+    if (!Object.keys(x.marcas).length && !x.nota.trim()) { try { localStorage.removeItem('biblia.exame'); } catch { /* sem armazenamento */ } return; }
+    guardarLocal('exame', { marcas: x.marcas, nota: x.nota, quando: Date.now() });
+  }
+  const exameTemMarcas = () => { const x = lerExame(); return Object.keys(x.marcas).length > 0 || !!x.nota.trim(); };
+  const ORDINAL_MANDAMENTO = (n) => `${n}º mandamento`;
+  function mostrarExame(pedido) {
+    if (!EXAME) { mostrarOracoes(); return; }
+    pararAudio();
+    limparSelecao();
+    alternarTela('oracoes');
+    painelOracoes('ora-exame');
+    const total = EXAME.mandamentos.length;
+    let p = Number(pedido) || 0;
+    if (!(p >= 0 && p <= total + 1)) p = 0;
+    const x = lerExame(), m = EXAME.mandamentos[p - 1];
+    const barra = '<ol class="via-passos" aria-hidden="true">' + EXAME.mandamentos.map((_, i) => `<li class="${i + 1 < p ? 'feita' : i + 1 === p ? 'atual' : ''}"></li>`).join('') + '</ol>';
+    const privado = '<p class="exame-privado">🔒 O que você marca fica só neste aparelho. Não é enviado para a sua conta nem para ninguém.</p>';
+    let sobre, titulo, corpo, botoes;
+    if (m) {
+      sobre = ORDINAL_MANDAMENTO(p); titulo = m.titulo;
+      corpo = '<ul class="exame-lista">' + m.perguntas.map((q, i) => `<li><label><input type="checkbox" data-q="${p}.${i}"${x.marcas[`${p}.${i}`] ? ' checked' : ''}><span>${escHtml(q)}</span></label></li>`).join('') + '</ul>';
+      botoes = `<a class="btn-secundario" href="#/exame/${p - 1}">Anterior</a><a class="btn-primario" href="#/exame/${p + 1}">${p === total ? 'Ver o resumo' : 'Próximo →'}</a>`;
+    } else if (p === total + 1) {
+      sobre = 'Para a confissão'; titulo = 'Resumo do exame';
+      const grupos = EXAME.mandamentos.map((mm, i) => {
+        const itens = mm.perguntas.filter((_, j) => x.marcas[`${i + 1}.${j}`]);
+        return itens.length ? `<h2>${ORDINAL_MANDAMENTO(i + 1)}</h2><ul>${itens.map((q) => `<li>${escHtml(q)}</li>`).join('')}</ul>` : '';
+      }).join('');
+      const contricao = ORACAO_POR_ID['ato-de-contricao'];
+      corpo = `<div class="ora-texto exame-resumo">${grupos || '<p class="ora-rubrica">Você não marcou nenhuma pergunta. Pode voltar aos mandamentos ou anotar abaixo o que quer confessar.</p>'}</div>`
+        + '<label class="lectio-rotulo" for="exame-nota">Outras anotações para a confissão</label>'
+        + `<textarea id="exame-nota" class="lectio-proposito" maxlength="1000" placeholder="Escreva aqui, se quiser…">${escHtml(x.nota)}</textarea>`
+        + `<div class="ora-texto">${htmlOracao('# Como se confessar\n\n' + EXAME.confissao.trim() + (contricao ? `\n\n# Ato de contrição\n\n${contricao.texto.trim()}` : ''))}</div>`
+        + '<div class="exame-apagar"><button type="button" class="btn-secundario" id="exame-apagar">Apagar minhas marcações</button><p class="lectio-nota">Depois da confissão, apague as marcações. Elas também se apagam sozinhas após 30 dias sem alteração.</p></div>';
+      botoes = `<a class="btn-secundario" href="#/exame/${total}">Anterior</a><a class="btn-primario" href="#/oracoes">Concluir</a>`;
+    } else {
+      sobre = 'Preparação para a confissão'; titulo = 'Exame de consciência';
+      corpo = `<div class="ora-texto">${htmlOracao(EXAME.preparacao)}</div>`;
+      botoes = `<a class="btn-primario" href="#/exame/1">${exameTemMarcas() ? 'Continuar o exame' : 'Começar pelo 1º mandamento'}</a>`
+        + (exameTemMarcas() ? `<a class="btn-secundario" href="#/exame/${total + 1}">Resumo</a>` : '');
+    }
+    $('#ora-exame').innerHTML = '<a class="ora-voltar" href="#/oracoes">← Todas as orações</a>' + barra
+      + `<div class="via-cartao lectio-cartao" data-passo="${p}"><p class="sobrelinha">${escHtml(sobre)}</p><h1>${escHtml(titulo)}</h1>${corpo}${privado}</div>`
+      + `<nav class="terco-acoes via-acoes" aria-label="Mandamentos">${botoes}</nav>`;
+    document.title = m ? `${ORDINAL_MANDAMENTO(p)} — Exame de consciência` : 'Exame de consciência';
+    window.scrollTo(0, 0);
+    if (!primeira) { $('#anuncio').textContent = m ? `${ORDINAL_MANDAMENTO(p)}: ${m.titulo}` : titulo; $('#oracoes').focus({ preventScroll: true }); }
+    primeira = false;
+  }
+  $('#ora-exame').addEventListener('change', (e) => {
+    const q = e.target.dataset && e.target.dataset.q;
+    if (!q) return;
+    const x = lerExame();
+    if (e.target.checked) x.marcas[q] = 1; else delete x.marcas[q];
+    guardarExame(x);
+  });
+  $('#ora-exame').addEventListener('input', (e) => { if (e.target.id === 'exame-nota') { const x = lerExame(); x.nota = e.target.value.slice(0, 1000); guardarExame(x); } });
+  $('#ora-exame').addEventListener('click', (e) => {
+    if (!e.target.closest('#exame-apagar')) return;
+    if (!window.confirm('Apagar todas as marcações e anotações do exame de consciência?')) return;
+    try { localStorage.removeItem('biblia.exame'); } catch { /* sem armazenamento */ }
+    anunciar('Marcações apagadas');
+    mostrarExame(EXAME.mandamentos.length + 1);
   });
 
   // ---------- Favoritos (capítulos) ----------
@@ -693,9 +977,16 @@
   }
 
   async function mostrar() {
-    if (location.hash !== '#/terco') soltarTela();
+    if (!/^#\/(terco|via-sacra|lectio)(\/|$)/.test(location.hash)) soltarTela();
+    if (!/^#\/lectio(\/|$)/.test(location.hash)) pararSilencio();
     if (location.hash === '#/liturgia') { mostrarLiturgia(); return; }
     if (location.hash === '#/terco') { mostrarTerco(); return; }
+    const exa = /^#\/exame(?:\/(\d{1,2}))?$/.exec(location.hash);
+    if (exa) { mostrarExame(exa[1]); return; }
+    const lec = /^#\/lectio(?:\/(\d))?$/.exec(location.hash);
+    if (lec) { mostrarLectio(lec[1]); return; }
+    const via = /^#\/via-sacra(?:\/(\d{1,2}))?$/.exec(location.hash);
+    if (via) { mostrarVia(via[1]); return; }
     const nov = /^#\/novenas(?:\/([a-z0-9-]+)(?:\/([1-9]))?)?$/.exec(location.hash);
     if (nov) { mostrarNovenas(nov[1], nov[2]); return; }
     const ora = /^#\/oracoes(?:\/([a-z0-9-]+))?$/.exec(location.hash);
@@ -951,7 +1242,8 @@
 
   // ---------- Leitura em voz alta ----------
   const sintese = window.speechSynthesis;
-  const fala = { ativa: false, pausada: false, fila: [], i: 0, ficha: 0 };
+  // modo 'biblia': lê os versículos do capítulo aberto; modo 'texto': lê uma lista de trechos (orações, terço, novena, Via-Sacra).
+  const fala = { ativa: false, pausada: false, fila: [], i: 0, ficha: 0, modo: 'biblia', trechos: [], aoFim: null, aoParar: null, rotulo: '', rolar: true };
   const btnOuvir = $('#btn-ouvir');
 
   function carregarVozes() {
@@ -969,16 +1261,7 @@
     ss.forEach((s) => s.classList.add('lendo'));
     ss[0]?.scrollIntoView({ block: 'center' });
   }
-  function falarProximo() {
-    if (!fala.ativa) return;
-    if (fala.i >= fala.fila.length) {
-      const prox = vizinho(1);
-      if (prox) { continuarAudio = true; fala.ficha++; irPara(prox.id, prox.cap); } else pararAudio();
-      return;
-    }
-    const n = fala.fila[fala.i];
-    const texto = textoVersiculo(n);
-    if (!texto) { fala.i++; falarProximo(); return; }
+  function enunciar(texto) {
     const u = new SpeechSynthesisUtterance(texto);
     u.lang = 'pt-BR';
     const voz = sintese.getVoices().find((v) => v.name === ajustes.voz) || sintese.getVoices().find((v) => /^pt.BR/i.test(v.lang)) || sintese.getVoices().find((v) => /^pt/i.test(v.lang));
@@ -988,9 +1271,64 @@
     u.onend = () => { if (ficha === fala.ficha && fala.ativa) { fala.i++; falarProximo(); } };
     u.onerror = (e) => { if (ficha === fala.ficha && e.error !== 'interrupted' && e.error !== 'canceled') pararAudio(); };
     fala.atual = u; // evita coleta de lixo antes do fim da fala
+    sintese.speak(u);
+  }
+  const desmarcarTrechos = () => document.querySelectorAll('#oracoes .lendo').forEach((el) => el.classList.remove('lendo'));
+  // Trechos de um bloco de oração, na ordem da página. Citações bíblicas (links) não são lidas;
+  // textos longos são divididos em frases, porque alguns navegadores cortam falas compridas.
+  function trechosDe(alvo) {
+    const lista = [];
+    alvo.querySelectorAll('h1, .nov-tema, .terco-titulo, .ora-hoje, .ora-texto h2, .ora-texto p, .ora-texto li').forEach((el) => {
+      const c = document.createElement('div');
+      c.innerHTML = el.innerHTML.replace(/<br\s*\/?>/gi, '\n');
+      c.querySelectorAll('a').forEach((a) => { if (!/^#\/oracoes/.test(a.getAttribute('href') || '')) a.remove(); });
+      c.querySelectorAll('.ora-vr, small').forEach((x) => x.remove());
+      const texto = c.textContent.replace(/\s+/g, ' ').trim();
+      if (!/[A-Za-zÀ-ÿ]{3}/.test(texto.replace(/^(Leia|Leitura)(?![A-Za-zÀ-ÿ])/, ''))) return;
+      let parte = '';
+      (texto.length > 220 ? texto.split(/(?<=[.;!?:])\s+/) : [texto]).forEach((frase) => {
+        if (parte && (parte + ' ' + frase).length > 220) { lista.push({ el, texto: parte }); parte = frase; } else parte = parte ? parte + ' ' + frase : frase;
+      });
+      if (parte) lista.push({ el, texto: parte });
+    });
+    // Um subtítulo sem nada para ler depois dele (por exemplo, só a citação bíblica) fica de fora.
+    return lista.filter((x, i) => x.el.tagName !== 'H2' || (lista[i + 1] && lista[i + 1].el.tagName !== 'H2'));
+  }
+  function ouvirTrechos(trechos, op = {}) {
+    if (!sintese) { anunciar('Este navegador não oferece leitura em voz alta.'); return false; }
+    if (!trechos.length) return false;
+    fala.ficha++;
+    sintese.cancel();
+    desmarcarTrechos();
+    Object.assign(fala, { modo: 'texto', trechos, i: 0, ativa: true, pausada: false, aoFim: op.aoFim || null, aoParar: op.aoParar || null, rotulo: op.rotulo || 'Lendo', rolar: op.rolar !== false });
+    $('#barra-audio').hidden = false;
+    $('#audio-pausa').textContent = 'Pausar';
+    falarProximo();
+    return true;
+  }
+  function falarProximo() {
+    if (!fala.ativa) return;
+    if (fala.modo === 'texto') {
+      if (fala.i >= fala.trechos.length) { const fim = fala.aoFim; if (!(fim && fim() === true)) pararAudio(); return; }
+      const t = fala.trechos[fala.i];
+      desmarcarTrechos();
+      t.el.classList.add('lendo');
+      if (fala.rolar && fala.trechos[fala.i - 1]?.el !== t.el) t.el.scrollIntoView({ block: 'center' });
+      $('#audio-estado').textContent = fala.rotulo;
+      enunciar(t.texto);
+      return;
+    }
+    if (fala.i >= fala.fila.length) {
+      const prox = vizinho(1);
+      if (prox) { continuarAudio = true; fala.ficha++; irPara(prox.id, prox.cap); } else pararAudio();
+      return;
+    }
+    const n = fala.fila[fala.i];
+    const texto = textoVersiculo(n);
+    if (!texto) { fala.i++; falarProximo(); return; }
     marcarLendo(n);
     $('#audio-estado').textContent = `Lendo ${referencia([n])}`;
-    sintese.speak(u);
+    enunciar(texto);
   }
   function ouvir(desde = 1) {
     if (!sintese) { anunciar('Este navegador não oferece leitura em voz alta.'); return; }
@@ -998,7 +1336,7 @@
     sintese.cancel();
     const nums = [...new Set([...elCap.querySelectorAll('.v[data-v]')].map((s) => Number(s.dataset.v)))];
     fala.fila = nums.filter((n) => n >= desde);
-    fala.i = 0; fala.ativa = true; fala.pausada = false;
+    fala.i = 0; fala.ativa = true; fala.pausada = false; fala.modo = 'biblia'; fala.aoFim = null; fala.aoParar = null;
     btnOuvir.setAttribute('aria-pressed', 'true');
     $('#barra-audio').hidden = false;
     $('#audio-pausa').textContent = 'Pausar';
@@ -1010,9 +1348,14 @@
     fala.ativa = false; fala.pausada = false;
     sintese.cancel();
     marcarLendo(null);
+    desmarcarTrechos();
     btnOuvir.setAttribute('aria-pressed', 'false');
+    document.querySelectorAll('button[data-ouvir][aria-pressed="true"]').forEach((b) => { b.setAttribute('aria-pressed', 'false'); b.querySelector('span').textContent = 'Ouvir'; });
     $('#barra-audio').hidden = true;
     $('#audio-estado').textContent = '';
+    const aoParar = fala.aoParar;
+    fala.modo = 'biblia'; fala.aoFim = null; fala.aoParar = null; fala.trechos = [];
+    if (aoParar) aoParar();
   }
   btnOuvir.addEventListener('click', () => { if (fala.ativa) pararAudio(); else ouvir(1); });
   $('#audio-parar').addEventListener('click', pararAudio);
