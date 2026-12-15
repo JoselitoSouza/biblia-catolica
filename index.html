@@ -162,11 +162,40 @@
 <main id="oracoes" class="oracoes" tabindex="-1" hidden>
   <div id="ora-indice">
     <h1>Orações</h1>
+    <a class="terco-entrada" href="#/terco">
+      <span><b>Terço interativo</b><small>Reze tocando nas contas, com os mistérios do dia</small></span>
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
     <label class="so-leitor" for="ora-filtro">Buscar oração</label>
     <input type="search" id="ora-filtro" class="ora-filtro" placeholder="Buscar oração…" autocomplete="off">
     <div id="ora-lista"></div>
   </div>
   <article id="ora-leitura" hidden></article>
+  <section id="ora-terco" class="terco" aria-labelledby="terco-h1" hidden>
+    <a class="ora-voltar" href="#/oracoes/santo-terco">← Santo Terço</a>
+    <h1 id="terco-h1" class="so-leitor">Terço interativo</h1>
+    <div id="terco-grupos" class="terco-grupos" role="group" aria-label="Mistérios"></div>
+    <div id="terco-cartao" class="terco-cartao">
+      <div aria-live="polite">
+        <p class="sobrelinha" id="terco-onde"></p>
+        <h2 class="terco-titulo" id="terco-titulo"></h2>
+      </div>
+      <button type="button" id="terco-toque" class="terco-toque" aria-label="Avançar para a próxima conta">
+        <svg id="terco-svg" aria-hidden="true" viewBox="0 0 320 276"></svg>
+      </button>
+      <p class="terco-dica" id="terco-dica">Toque no terço ou em “Próxima conta” a cada oração.</p>
+      <div class="ora-texto" id="terco-texto"></div>
+    </div>
+    <div class="terco-acoes">
+      <button type="button" id="terco-voltar" class="btn-secundario">Voltar</button>
+      <button type="button" id="terco-avancar" class="btn-primario">Próxima conta</button>
+    </div>
+    <div class="terco-opcoes">
+      <label id="terco-vibrar-rotulo"><input type="checkbox" id="terco-vibrar"> Vibrar a cada conta</label>
+      <span id="terco-sem-vibrar" hidden>Este aparelho ou navegador não permite vibração.</span>
+      <button type="button" id="terco-reiniciar" class="btn-texto">Recomeçar</button>
+    </div>
+  </section>
 </main>
 
 <main id="liturgia" class="liturgia" tabindex="-1" hidden>

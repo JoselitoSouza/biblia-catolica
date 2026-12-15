@@ -397,6 +397,60 @@ button:active:not(:disabled) { transform: scale(.97); }
 .ora-nav a:last-child { justify-content: flex-end; text-align: right; }
 .ora-nav a:hover { border-color: var(--acento); color: var(--acento); }
 
+/* Terço interativo */
+.terco-entrada {
+  display: flex; align-items: center; gap: .8rem; margin: 0 0 1rem; padding: 1rem 1.1rem; color: #fff; text-decoration: none;
+  background: linear-gradient(135deg, var(--heroi-a), var(--heroi-b)); border-radius: var(--r-g); box-shadow: var(--sombra);
+}
+.terco-entrada span { flex: 1; min-width: 0; }
+.terco-entrada b { display: block; font-family: var(--titulo); font-size: 1.25rem; font-weight: 600; }
+.terco-entrada small { display: block; margin-top: .15rem; font-size: .88rem; opacity: .88; }
+.terco-entrada svg { flex: none; }
+:root[data-tema="contraste"] .terco-entrada { border: 2px solid #fff; }
+a.btn-primario { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.terco-rezar { font-family: var(--ui); font-size: 1rem; }
+.terco-grupos { display: flex; gap: .2rem; padding: .25rem; background: var(--acento-suave); border-radius: 999px; }
+.terco-grupos button {
+  flex: 1; min-width: 0; min-height: 44px; padding: .2rem .3rem; background: transparent; border: 0; border-radius: 999px;
+  font-size: .84rem; font-weight: 600; line-height: 1.1; color: var(--suave); transition: background .2s, color .2s;
+}
+.terco-grupos small { display: block; font-size: .66rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ouro); }
+.terco-grupos button[aria-pressed="true"] { background: var(--painel); color: var(--acento); box-shadow: var(--sombra); }
+.terco-toque {
+  display: block; width: 100%; margin: 0; padding: .4rem 0; background: transparent; border: 0; border-radius: var(--r-g);
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.terco-toque:active:not(:disabled) { transform: none; }
+.terco-toque:disabled { cursor: default; }
+.terco-toque svg { display: block; width: 100%; max-width: 21rem; max-height: 34vh; margin: 0 auto; overflow: visible; }
+.terco-fio { fill: none; stroke: var(--borda); stroke-width: 1.5; }
+.terco-conta { fill: var(--painel); stroke: var(--suave); stroke-width: 1.2; transition: fill .2s, stroke .2s; }
+.terco-conta.grande { stroke: var(--ouro); stroke-width: 1.6; }
+.terco-conta.feita { fill: var(--ouro); stroke: var(--ouro); }
+.terco-conta.atual { fill: var(--acento); stroke: var(--acento); }
+.terco-halo { fill: var(--acento-suave); stroke: var(--acento); stroke-width: 1; }
+.terco-dica { margin: .2rem 0 .8rem; text-align: center; font-size: .88rem; color: var(--suave); }
+.terco-cartao { margin-top: .7rem; padding: 1rem 1.2rem .4rem; background: var(--painel); border: 1px solid var(--borda); border-radius: var(--r-g); box-shadow: var(--sombra); }
+.terco-titulo { margin: 0 0 .3rem; font-family: var(--titulo); font-size: 1.4rem; font-weight: 600; line-height: 1.2; }
+.terco-cartao.misterio .terco-titulo { color: var(--acento); }
+.terco-cartao.fim { border-color: var(--ouro); }
+.terco-acoes {
+  position: sticky; bottom: calc(5.7rem + env(safe-area-inset-bottom)); z-index: 5; display: flex; gap: .5rem; margin-top: .9rem; padding: .4rem;
+  background: var(--vidro); -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6);
+  border: 1px solid var(--borda); border-radius: 999px; box-shadow: var(--sombra-forte);
+}
+.terco-acoes .btn-secundario { min-height: 52px; padding: 0 1.2rem; }
+.terco-acoes .btn-secundario:disabled { opacity: .45; cursor: default; }
+.terco-acoes .btn-primario { flex: 1; min-height: 52px; font-size: 1.05rem; }
+.terco-opcoes { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem 1rem; margin-top: 1rem; font-size: .92rem; color: var(--suave); }
+.terco-opcoes label { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; }
+.terco-opcoes input { width: 1.2rem; height: 1.2rem; accent-color: var(--acento); }
+@media (min-width: 800px) { .terco-acoes { bottom: 1rem; } }
+@media (prefers-reduced-motion: no-preference) {
+  .terco-halo { animation: terco-pulso 1.8s ease-in-out infinite; }
+  @keyframes terco-pulso { 50% { opacity: .35; } }
+}
+
 /* =====================================================================
    Pedidos de oração
    ===================================================================== */

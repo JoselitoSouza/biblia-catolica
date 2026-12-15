@@ -734,3 +734,43 @@ R. Amém.` },
     ],
   },
 ];
+
+/* Terço interativo: mistérios de cada grupo e o grupo de cada dia da semana (domingo = 0).
+   "destino" é o trecho da Bíblia aberto pelo link da leitura (LIVRO/capítulo/versículo). */
+window.TERCO = {
+  dias: ['gloriosos', 'gozosos', 'dolorosos', 'gloriosos', 'luminosos', 'dolorosos', 'gozosos'],
+  jaculatoria: 'Ó meu Jesus, perdoai-nos, livrai-nos do fogo do inferno, levai as almas todas para o céu e socorrei principalmente as que mais precisarem.',
+  conclusao: `Em nome do Pai e do Filho e do Espírito Santo. Amém.
+
+> Que Nossa Senhora apresente a Deus as suas intenções e acompanhe você neste dia.`,
+  misterios: [
+    { id: 'gozosos', nome: 'Mistérios Gozosos', curto: 'Gozosos', singular: 'gozoso', itens: [
+      { titulo: 'A anunciação do anjo a Maria.', ref: 'Lc 1,26-38', destino: 'LUK/1/26' },
+      { titulo: 'A visita de Maria a Isabel.', ref: 'Lc 1,39-56', destino: 'LUK/1/39' },
+      { titulo: 'O nascimento de Jesus em Belém.', ref: 'Lc 2,1-20', destino: 'LUK/2/1' },
+      { titulo: 'A apresentação de Jesus no templo.', ref: 'Lc 2,22-38', destino: 'LUK/2/22' },
+      { titulo: 'A perda e o encontro de Jesus no templo.', ref: 'Lc 2,41-52', destino: 'LUK/2/41' },
+    ] },
+    { id: 'luminosos', nome: 'Mistérios Luminosos', curto: 'Luminosos', singular: 'luminoso', itens: [
+      { titulo: 'O batismo de Jesus no Jordão.', ref: 'Mt 3,13-17', destino: 'MAT/3/13' },
+      { titulo: 'As bodas de Caná.', ref: 'Jo 2,1-11', destino: 'JHN/2/1' },
+      { titulo: 'O anúncio do Reino de Deus e o convite à conversão.', ref: 'Mc 1,14-15', destino: 'MRK/1/14' },
+      { titulo: 'A transfiguração de Jesus.', ref: 'Lc 9,28-36', destino: 'LUK/9/28' },
+      { titulo: 'A instituição da Eucaristia.', ref: 'Lc 22,14-20', destino: 'LUK/22/14' },
+    ] },
+    { id: 'dolorosos', nome: 'Mistérios Dolorosos', curto: 'Dolorosos', singular: 'doloroso', itens: [
+      { titulo: 'A agonia de Jesus no horto.', ref: 'Lc 22,39-46', destino: 'LUK/22/39' },
+      { titulo: 'A flagelação de Jesus.', ref: 'Jo 19,1', destino: 'JHN/19/1' },
+      { titulo: 'A coroação de espinhos.', ref: 'Mt 27,27-31', destino: 'MAT/27/27' },
+      { titulo: 'Jesus carrega a cruz até o Calvário.', ref: 'Jo 19,16-17', destino: 'JHN/19/16' },
+      { titulo: 'A crucificação e morte de Jesus.', ref: 'Lc 23,33-46', destino: 'LUK/23/33' },
+    ] },
+    { id: 'gloriosos', nome: 'Mistérios Gloriosos', curto: 'Gloriosos', singular: 'glorioso', itens: [
+      { titulo: 'A ressurreição de Jesus.', ref: 'Mt 28,1-10', destino: 'MAT/28/1' },
+      { titulo: 'A ascensão de Jesus ao céu.', ref: 'At 1,6-11', destino: 'ACT/1/6' },
+      { titulo: 'A vinda do Espírito Santo sobre os apóstolos.', ref: 'At 2,1-13', destino: 'ACT/2/1' },
+      { titulo: 'A assunção de Maria ao céu.' },
+      { titulo: 'A coroação de Maria como Rainha do céu e da terra.', ref: 'Ap 12,1', destino: 'REV/12/1' },
+    ] },
+  ],
+};

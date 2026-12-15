@@ -268,12 +268,14 @@
     alternarTela('oracoes');
     $('#ora-indice').hidden = !!o;
     $('#ora-leitura').hidden = !o;
+    $('#ora-terco').hidden = true;
     if (o) {
       const ant = o.cat.itens[o.pos - 1], prox = o.cat.itens[o.pos + 1];
       const hoje = Array.isArray(o.hoje) ? o.hoje[new Date().getDay()] : '';
       $('#ora-leitura').innerHTML = '<a class="ora-voltar" href="#/oracoes">← Todas as orações</a>'
         + `<p class="sobrelinha">${escHtml(o.cat.nome)}</p><h1>${escHtml(o.nome)}</h1>`
         + (hoje ? `<p class="ora-hoje">${trechoOracao(hoje)}</p>` : '')
+        + (o.id === 'santo-terco' && window.TERCO ? '<p><a class="btn-primario terco-rezar" href="#/terco">Rezar o terço interativo</a></p>' : '')
         + `<div class="ora-texto">${htmlOracao(o.texto)}</div>`
         + '<nav class="ora-nav" aria-label="Outras orações">'
         + (ant ? `<a href="#/oracoes/${ant.id}">← ${escHtml(ant.nome)}</a>` : '<span></span>')
@@ -289,6 +291,166 @@
     if (!primeira) { $('#anuncio').textContent = o ? o.nome : 'Orações'; $('#oracoes').focus({ preventScroll: true }); }
     primeira = false;
   }
+
+  // ---------- Terço interativo ----------
+  const TERCO = window.TERCO || null;
+  // Ordem em que as contas são percorridas: cruz, haste (p1 a p5), as 54 contas do laço e a medalha.
+  const ORDEM_CONTAS = ['cruz', 'p1', 'p2', 'p3', 'p4', 'p5', ...Array.from({ length: 54 }, (_, i) => 'l' + (i + 1)), 'medalha'];
+  const VIB_CONTA = 35, VIB_GRANDE = [70, 50, 70], VIB_GLORIA = 120, VIB_FIM = [120, 80, 120, 80, 250];
+  let terco = null;        // { grupo, passo, dia }
+  let passosTerco = [];
+  let pontosTerco = null;  // posição de cada conta no desenho
+  let travaTela = null;
+  const textoDe = (id) => (ORACAO_POR_ID[id] ? ORACAO_POR_ID[id].texto.trim() : '');
+  const grupoTerco = (id) => TERCO.misterios.find((g) => g.id === id) || TERCO.misterios[0];
+
+  function montarPassos(g) {
+    const P = [];
+    const p = (conta, titulo, onde, texto, vib, misterio) => P.push({ conta, titulo, onde, texto, vib, misterio: !!misterio });
+    p('cruz', 'Sinal da Cruz', 'Início · na cruz', textoDe('sinal-da-cruz'), VIB_GRANDE);
+    p('cruz', 'Creio', 'Início · na cruz', textoDe('credo'), VIB_CONTA);
+    p('p1', 'Pai-Nosso', 'Início · primeira conta', textoDe('pai-nosso'), VIB_GRANDE);
+    ['da fé', 'da esperança', 'da caridade'].forEach((v, i) => p('p' + (i + 2), 'Ave-Maria', `Início · ${i + 1}ª Ave-Maria de 3`, `> Pedindo o aumento ${v}.\n\n${textoDe('ave-maria')}`, VIB_CONTA));
+    p('p4', 'Glória ao Pai', 'Início', textoDe('gloria-ao-pai'), VIB_GLORIA);
+    g.itens.forEach((m, d) => {
+      const n = d + 1;
+      p(d ? 'l' + 11 * d : 'p5', m.titulo.replace(/\.$/, ''), `${n}º mistério ${g.singular}`,
+        (m.destino ? `> Leitura: {${m.ref}|${m.destino}}\n\n` : '') + `# Pai-Nosso\n\n${textoDe('pai-nosso')}`, VIB_GRANDE, true);
+      for (let a = 1; a <= 10; a++) p('l' + (11 * d + a), 'Ave-Maria', `${n}º mistério · ${a}ª Ave-Maria de 10`, textoDe('ave-maria'), VIB_CONTA);
+      p('l' + (11 * d + 10), 'Glória ao Pai', `${n}º mistério · fim da dezena`, `${textoDe('gloria-ao-pai')}\n\n# Jaculatória\n\n${TERCO.jaculatoria}`, VIB_GLORIA);
+    });
+    p('medalha', 'Salve-Rainha', 'Conclusão', textoDe('salve-rainha'), VIB_GRANDE);
+    P.push({ conta: 'medalha', fim: true, titulo: 'Terço concluído', onde: g.nome, texto: TERCO.conclusao, vib: VIB_FIM });
+    return P;
+  }
+
+  function desenharTerco() {
+    const cx = 160, cy = 86, rx = 140, ry = 72, N = 55, base = cy + ry;
+    // Contas a distâncias iguais ao longo da elipse, a partir da medalha (embaixo).
+    const amostra = [];
+    let total = 0, ant = null;
+    for (let i = 0; i <= 2880; i++) {
+      const t = (i / 2880) * 2 * Math.PI;
+      const pt = { x: cx - rx * Math.sin(t), y: cy + ry * Math.cos(t) };
+      if (ant) total += Math.hypot(pt.x - ant.x, pt.y - ant.y);
+      amostra.push({ x: pt.x, y: pt.y, s: total });
+      ant = pt;
+    }
+    pontosTerco = {};
+    let j = 0;
+    for (let k = 0; k < N; k++) {
+      const alvo = (total * k) / N;
+      while (amostra[j].s < alvo) j++;
+      pontosTerco[k ? 'l' + k : 'medalha'] = { x: amostra[j].x, y: amostra[j].y, r: k === 0 ? 7.5 : k % 11 === 0 ? 6 : 4.2 };
+    }
+    [['p5', 19, 6], ['p4', 33, 4.2], ['p3', 45, 4.2], ['p2', 57, 4.2], ['p1', 71, 6]].forEach(([id, dy, r]) => { pontosTerco[id] = { x: cx, y: base + dy, r }; });
+    pontosTerco.cruz = { x: cx, y: base + 97, r: 13 };
+    const n = (v) => v.toFixed(1);
+    const contas = ORDEM_CONTAS.filter((id) => id !== 'cruz').map((id) => {
+      const c = pontosTerco[id];
+      return `<circle class="terco-conta${c.r > 5 ? ' grande' : ''}" data-conta="${id}" cx="${n(c.x)}" cy="${n(c.y)}" r="${c.r}"/>`;
+    }).join('');
+    $('#terco-svg').innerHTML = `<ellipse class="terco-fio" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/>`
+      + `<line class="terco-fio" x1="${cx}" y1="${base}" x2="${cx}" y2="${base + 84}"/>`
+      + '<circle id="terco-halo" class="terco-halo" r="10"/>' + contas
+      + `<path class="terco-conta grande" data-conta="cruz" d="M${cx - 3},${base + 82}h6v8h7v6h-7v16h-6v-16h-7v-6h7z"/>`;
+  }
+
+  function atualizarTerco() {
+    const p = passosTerco[terco.passo], pos = ORDEM_CONTAS.indexOf(p.conta);
+    $('#terco-svg').querySelectorAll('[data-conta]').forEach((el) => {
+      const i = ORDEM_CONTAS.indexOf(el.dataset.conta);
+      el.classList.toggle('feita', !!p.fim || i < pos);
+      el.classList.toggle('atual', !p.fim && i === pos);
+    });
+    const halo = $('#terco-halo'), c = pontosTerco[p.conta];
+    halo.style.display = p.fim ? 'none' : '';
+    halo.setAttribute('cx', c.x.toFixed(1)); halo.setAttribute('cy', c.y.toFixed(1)); halo.setAttribute('r', (c.r + 6).toFixed(1));
+    $('#terco-onde').textContent = p.onde;
+    $('#terco-titulo').textContent = p.titulo;
+    $('#terco-texto').innerHTML = htmlOracao(p.texto);
+    $('#terco-cartao').classList.toggle('misterio', p.misterio);
+    $('#terco-cartao').classList.toggle('fim', !!p.fim);
+    $('#terco-voltar').disabled = terco.passo === 0;
+    $('#terco-avancar').textContent = p.fim ? 'Rezar novamente' : 'Próxima conta';
+    $('#terco-toque').disabled = !!p.fim;
+    $('#terco-dica').hidden = terco.passo > 0;
+    $('#terco-grupos').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.grupo === terco.grupo)));
+    guardarLocal('terco', terco);
+  }
+
+  function moverTerco(delta) {
+    const ultimo = passosTerco.length - 1;
+    const novo = delta > 0 && terco.passo === ultimo ? 0 : Math.max(0, Math.min(terco.passo + delta, ultimo));
+    if (novo === terco.passo) return;
+    terco.passo = novo;
+    atualizarTerco();
+    if (navigator.vibrate && ler('tercoVibrar', true)) navigator.vibrate(delta > 0 ? passosTerco[novo].vib : 15);
+    // Se a pessoa rolou a página para ler uma oração longa, volta ao início do cartão.
+    const topo = $('#terco-cartao').getBoundingClientRect().top;
+    if (topo < 0) window.scrollBy(0, topo - 70);
+  }
+
+  async function prenderTela() { // mantém a tela acesa enquanto se reza
+    try {
+      if (!navigator.wakeLock || travaTela) return;
+      const trava = await navigator.wakeLock.request('screen');
+      if ($('#ora-terco').hidden || $('#oracoes').hidden) { trava.release().catch(() => {}); return; }
+      travaTela = trava;
+      trava.addEventListener('release', () => { if (travaTela === trava) travaTela = null; });
+    } catch { /* sem permissão ou sem suporte */ }
+  }
+  function soltarTela() { if (travaTela) { travaTela.release().catch(() => {}); travaTela = null; } }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('#oracoes').hidden && !$('#ora-terco').hidden) prenderTela(); });
+
+  function mostrarTerco() {
+    if (!TERCO) { mostrarOracoes(); return; }
+    pararAudio();
+    limparSelecao();
+    alternarTela('oracoes');
+    $('#ora-indice').hidden = true;
+    $('#ora-leitura').hidden = true;
+    $('#ora-terco').hidden = false;
+    if (!pontosTerco) {
+      desenharTerco();
+      const doDia = TERCO.dias[new Date().getDay()];
+      $('#terco-grupos').innerHTML = TERCO.misterios.map((g) => `<button type="button" data-grupo="${g.id}" aria-label="${escHtml(g.nome)}${g.id === doDia ? ' (de hoje)' : ''}">${escHtml(g.curto)}${g.id === doDia ? '<small>hoje</small>' : ''}</button>`).join('');
+      $('#terco-vibrar').checked = ler('tercoVibrar', true);
+      $('#terco-vibrar-rotulo').hidden = !navigator.vibrate;
+      $('#terco-sem-vibrar').hidden = !!navigator.vibrate;
+    }
+    // Retoma o terço começado hoje; em outro dia, começa de novo com os mistérios do dia.
+    const hoje = dataIso(new Date());
+    if (!terco) { const s = ler('terco', null); if (s && s.dia === hoje && TERCO.misterios.some((g) => g.id === s.grupo)) terco = { grupo: s.grupo, passo: Number(s.passo) || 0, dia: hoje }; }
+    if (!terco || terco.dia !== hoje) terco = { grupo: TERCO.dias[new Date().getDay()], passo: 0, dia: hoje };
+    passosTerco = montarPassos(grupoTerco(terco.grupo));
+    terco.passo = Math.max(0, Math.min(terco.passo, passosTerco.length - 1));
+    atualizarTerco();
+    prenderTela();
+    document.title = 'Terço interativo — Orações';
+    window.scrollTo(0, 0);
+    if (!primeira) { $('#anuncio').textContent = 'Terço interativo'; $('#oracoes').focus({ preventScroll: true }); }
+    primeira = false;
+  }
+  $('#terco-toque').addEventListener('click', () => { if (!passosTerco[terco.passo].fim) moverTerco(1); });
+  $('#terco-avancar').addEventListener('click', () => moverTerco(1));
+  $('#terco-voltar').addEventListener('click', () => moverTerco(-1));
+  $('#terco-reiniciar').addEventListener('click', () => {
+    if (terco.passo > 0 && !passosTerco[terco.passo].fim && !window.confirm('Recomeçar o terço desde o início?')) return;
+    terco.passo = 0; atualizarTerco(); window.scrollTo(0, 0);
+  });
+  $('#terco-grupos').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-grupo]');
+    if (!b || b.dataset.grupo === terco.grupo) return;
+    terco.grupo = b.dataset.grupo; // a posição é mantida: só mudam os mistérios
+    passosTerco = montarPassos(grupoTerco(terco.grupo));
+    atualizarTerco();
+  });
+  $('#terco-vibrar').addEventListener('change', (e) => { guardarLocal('tercoVibrar', e.target.checked); if (e.target.checked && navigator.vibrate) navigator.vibrate(VIB_CONTA); });
+  document.addEventListener('keydown', (e) => {
+    if ($('#oracoes').hidden || $('#ora-terco').hidden || e.altKey || e.ctrlKey || e.metaKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || document.querySelector('dialog[open]')) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); if (!passosTerco[terco.passo].fim) moverTerco(1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); moverTerco(-1); }
+  });
 
   // ---------- Favoritos (capítulos) ----------
   // Os favoritos pertencem à conta: só existem para quem está autenticado.
@@ -429,7 +591,9 @@
   }
 
   async function mostrar() {
+    if (location.hash !== '#/terco') soltarTela();
     if (location.hash === '#/liturgia') { mostrarLiturgia(); return; }
+    if (location.hash === '#/terco') { mostrarTerco(); return; }
     const ora = /^#\/oracoes(?:\/([a-z0-9-]+))?$/.exec(location.hash);
     if (ora) { mostrarOracoes(ora[1]); return; }
     const ped = /^#\/pedidos(?:\/(comunidade))?$/.exec(location.hash);
