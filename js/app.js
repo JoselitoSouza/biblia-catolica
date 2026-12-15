@@ -120,7 +120,10 @@
     $('#liturgia').hidden = tela !== 'liturgia';
     $('#biblia').hidden = !naBiblia;
     $('#btn-livros').hidden = !naBiblia;
-    $('#topo-acoes').hidden = !naBiblia;
+    // No Início ficam só as opções de leitura (tema, tamanho do texto…); favoritar e ouvir são da Bíblia.
+    $('#topo-acoes').hidden = !naBiblia && tela !== 'inicio';
+    $('#btn-favorito').hidden = !naBiblia;
+    $('#btn-ouvir').hidden = !naBiblia;
     $('#titulo-tela').hidden = naBiblia;
     $('#oracoes').hidden = tela !== 'oracoes';
     $('#pedidos').hidden = tela !== 'pedidos';
