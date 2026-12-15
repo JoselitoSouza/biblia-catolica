@@ -180,6 +180,19 @@
   const liturgias = {}; // liturgias já carregadas nesta sessão, por data (AAAA-MM-DD)
   let pedidoLiturgia = 0;
   const dataIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  // Datas sempre no formato brasileiro dd/mm/aaaa, seja qual for o idioma do aparelho. Aceita 'AAAA-MM-DD', data com hora ou Date.
+  const dataBr = (v) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v));
+    const d = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(v);
+    return Number.isNaN(d.getTime()) ? '' : `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+  };
+  // 'dd/mm/aaaa' digitado → 'AAAA-MM-DD', ou null se não for uma data que existe.
+  const isoDeBr = (texto) => {
+    const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(texto).trim());
+    if (!m) return null;
+    const dia = Number(m[1]), mes = Number(m[2]), ano = Number(m[3]), d = new Date(ano, mes - 1, dia);
+    return ano >= 1900 && d.getFullYear() === ano && d.getMonth() === mes - 1 && d.getDate() === dia ? dataIso(d) : null;
+  };
   async function obterLiturgia(iso) {
     if (liturgias[iso]) return liturgias[iso];
     const guardada = ler('liturgia', null);
@@ -198,6 +211,9 @@
     if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) iso = hojeIso;
     const [ano, mes, dia] = iso.split('-').map(Number);
     $('#lit-campo-data').value = iso;
+    $('#lit-campo-texto').value = dataBr(iso);
+    $('#lit-campo-texto').removeAttribute('aria-invalid');
+    $('#lit-data-erro').hidden = true;
     $('#lit-semana').textContent = new Date(ano, mes - 1, dia).toLocaleDateString('pt-BR', { weekday: 'long' }) + (iso === hojeIso ? ' (hoje)' : '');
     $('#lit-hoje').hidden = iso === hojeIso;
     if (liturgiaExibida === iso) return;
@@ -227,6 +243,25 @@
   }
   $('#lit-corpo').addEventListener('click', (e) => { if (e.target.closest('#lit-tentar')) carregarLiturgia($('#lit-campo-data').value); });
   $('#lit-campo-data').addEventListener('change', (e) => { if (e.target.value) carregarLiturgia(e.target.value); });
+  // O calendário do aparelho abre ao tocar no ícone; o campo visível mostra e aceita a data em dd/mm/aaaa.
+  $('#lit-campo-data').addEventListener('click', (e) => { try { e.target.showPicker(); } catch { /* o navegador abre o calendário por conta própria */ } });
+  $('#lit-campo-texto').addEventListener('input', (e) => {
+    const n = e.target.value.replace(/\D/g, '').slice(0, 8);
+    e.target.value = n.length > 4 ? `${n.slice(0, 2)}/${n.slice(2, 4)}/${n.slice(4)}` : n.length > 2 ? `${n.slice(0, 2)}/${n.slice(2)}` : n;
+    e.target.removeAttribute('aria-invalid');
+    $('#lit-data-erro').hidden = true;
+    if (n.length === 8) aplicarDataDigitada();
+  });
+  function aplicarDataDigitada() {
+    const campo = $('#lit-campo-texto'), iso = isoDeBr(campo.value);
+    if (iso) { carregarLiturgia(iso); return; }
+    if (!campo.value.trim()) { campo.value = dataBr($('#lit-campo-data').value); return; } // campo vazio: volta à data exibida
+    campo.setAttribute('aria-invalid', 'true');
+    $('#lit-data-erro').hidden = false;
+  }
+  $('#lit-campo-texto').addEventListener('change', aplicarDataDigitada);
+  $('#lit-campo-texto').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); aplicarDataDigitada(); } });
+  $('#lit-campo-texto').addEventListener('focus', (e) => e.target.select());
   $('#lit-hoje').addEventListener('click', () => carregarLiturgia(dataIso(new Date())));
 
   // ---------- Orações ----------
@@ -507,7 +542,7 @@
     const m = marcasNovena(id), hoje = dataIso(new Date());
     return NOVE.filter((d) => m[d] === hoje).pop() || NOVE.find((d) => !m[d]) || 9;
   }
-  const dataCurta = (iso) => { const [a, m, d] = String(iso).split('-').map(Number); return new Date(a, m - 1, d).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' }); };
+  const dataCurta = (iso) => dataBr(iso);
   function situacaoNovena(n) {
     const r = rezadosNovena(n.id);
     return r === 9 ? 'Concluída' : r ? `Em andamento · ${r} de 9 dias` : n.quando;
@@ -914,7 +949,7 @@
     } catch { /* sem internet ou aberto direto do disco: fica sem o banner */ }
     if (!itens.length) { noticiasPedidas = false; return; }
     $('#not-faixa').innerHTML = itens.map((n, i) => {
-      const dia = new Date(n.data).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' });
+      const dia = dataBr(n.data);
       const img = SITE_NOTICIAS.test(n.imagem || '') ? `<img src="${escHtml(n.imagem)}" alt="" ${i ? 'loading="lazy" ' : ''}decoding="async" referrerpolicy="no-referrer">` : '';
       return `<li><a href="${escHtml(n.link)}" target="_blank" rel="noopener">${img}<span class="not-texto"><span class="not-data">${escHtml(dia)}</span>`
         + `<strong>${escHtml(n.titulo)}</strong>${n.resumo ? `<span class="not-resumo">${escHtml(n.resumo)}</span>` : ''}<span class="so-leitor"> (abre em nova aba)</span></span></a></li>`;
@@ -1261,16 +1296,62 @@
     ss.forEach((s) => s.classList.add('lendo'));
     ss[0]?.scrollIntoView({ block: 'center' });
   }
-  function enunciar(texto) {
+  const AVISO_SEM_SOM = 'O áudio não começou. Confira o volume de mídia e o modo silencioso do aparelho. Se você abriu o aplicativo por dentro do WhatsApp ou do Instagram, abra-o no Chrome ou no Safari.';
+  // Mostra na barra de áudio por que a leitura não saiu (em vez de simplesmente sumir com a barra).
+  function avisoAudio(texto) {
+    pararAudio();
+    $('#barra-audio').hidden = false;
+    $('#audio-pausa').hidden = true;
+    $('#audio-parar').textContent = 'Fechar';
+    $('#audio-estado').textContent = texto;
+  }
+  function prepararBarraAudio() {
+    $('#barra-audio').hidden = false;
+    $('#audio-pausa').hidden = false;
+    $('#audio-pausa').textContent = 'Pausar';
+    $('#audio-parar').textContent = 'Parar';
+  }
+  // Em celulares, cancel() seguido de speak() no mesmo instante costuma engolir a fala nova.
+  // Por isso só se cancela quando há algo tocando e, nesse caso, a fala nova espera um instante.
+  function interromperVoz() {
+    const ocupada = sintese.speaking || sintese.pending;
+    if (ocupada) sintese.cancel();
+    return ocupada;
+  }
+  function comecarFala(esperar) {
+    if (!esperar) { falarProximo(); return; } // direto no toque da pessoa: o iPhone exige isso na primeira fala
+    const ficha = fala.ficha;
+    setTimeout(() => { if (ficha === fala.ficha && fala.ativa && !fala.pausada) falarProximo(); }, 250);
+  }
+  function enunciar(texto, semVoz) {
     const u = new SpeechSynthesisUtterance(texto);
     u.lang = 'pt-BR';
-    const voz = sintese.getVoices().find((v) => v.name === ajustes.voz) || sintese.getVoices().find((v) => /^pt.BR/i.test(v.lang)) || sintese.getVoices().find((v) => /^pt/i.test(v.lang));
-    if (voz) { u.voice = voz; u.lang = voz.lang; }
+    const vozes = sintese.getVoices();
+    const voz = semVoz ? null : vozes.find((v) => v.name === ajustes.voz) || vozes.find((v) => /^pt.BR/i.test(v.lang)) || vozes.find((v) => /^pt/i.test(v.lang));
+    if (voz) { u.voice = voz; u.lang = String(voz.lang).replace('_', '-'); } // o Android informa "pt_BR"
     u.rate = Number(ajustes.velocidade) || 1;
     const ficha = fala.ficha;
-    u.onend = () => { if (ficha === fala.ficha && fala.ativa) { fala.i++; falarProximo(); } };
-    u.onerror = (e) => { if (ficha === fala.ficha && e.error !== 'interrupted' && e.error !== 'canceled') pararAudio(); };
+    let comecou = false;
+    // Se a voz escolhida não funcionar neste aparelho, tenta uma vez com a voz padrão; se ainda assim não sair som, avisa.
+    const semSom = () => {
+      if (ficha !== fala.ficha || !fala.ativa) return;
+      if (semVoz) { avisoAudio(AVISO_SEM_SOM); return; }
+      fala.ficha++;
+      sintese.cancel();
+      const nova = fala.ficha;
+      setTimeout(() => { if (nova === fala.ficha && fala.ativa && !fala.pausada) enunciar(texto, true); }, 300);
+    };
+    const vigia = setTimeout(() => { if (!comecou && !(sintese.speaking && !sintese.pending)) semSom(); }, 4000);
+    u.onstart = () => { comecou = true; };
+    u.onend = () => { clearTimeout(vigia); if (ficha === fala.ficha && fala.ativa) { fala.i++; falarProximo(); } };
+    u.onerror = (e) => {
+      clearTimeout(vigia);
+      if (ficha !== fala.ficha || e.error === 'interrupted' || e.error === 'canceled') return;
+      if (!semVoz && /voice|language/.test(e.error || '')) semSom();
+      else avisoAudio(e.error === 'not-allowed' ? 'O navegador bloqueou o áudio. Toque de novo em “Ouvir”.' : AVISO_SEM_SOM);
+    };
     fala.atual = u; // evita coleta de lixo antes do fim da fala
+    if (sintese.paused) sintese.resume(); // alguns celulares deixam a voz "pausada" depois de uma interrupção
     sintese.speak(u);
   }
   const desmarcarTrechos = () => document.querySelectorAll('#oracoes .lendo').forEach((el) => el.classList.remove('lendo'));
@@ -1286,7 +1367,7 @@
       const texto = c.textContent.replace(/\s+/g, ' ').trim();
       if (!/[A-Za-zÀ-ÿ]{3}/.test(texto.replace(/^(Leia|Leitura)(?![A-Za-zÀ-ÿ])/, ''))) return;
       let parte = '';
-      (texto.length > 220 ? texto.split(/(?<=[.;!?:])\s+/) : [texto]).forEach((frase) => {
+      (texto.length > 220 ? (texto.match(/[^.;!?:]+[.;!?:]*\s*/g) || [texto]).map((f) => f.trim()).filter(Boolean) : [texto]).forEach((frase) => {
         if (parte && (parte + ' ' + frase).length > 220) { lista.push({ el, texto: parte }); parte = frase; } else parte = parte ? parte + ' ' + frase : frase;
       });
       if (parte) lista.push({ el, texto: parte });
@@ -1298,12 +1379,11 @@
     if (!sintese) { anunciar('Este navegador não oferece leitura em voz alta.'); return false; }
     if (!trechos.length) return false;
     fala.ficha++;
-    sintese.cancel();
+    const ocupada = interromperVoz();
     desmarcarTrechos();
     Object.assign(fala, { modo: 'texto', trechos, i: 0, ativa: true, pausada: false, aoFim: op.aoFim || null, aoParar: op.aoParar || null, rotulo: op.rotulo || 'Lendo', rolar: op.rolar !== false });
-    $('#barra-audio').hidden = false;
-    $('#audio-pausa').textContent = 'Pausar';
-    falarProximo();
+    prepararBarraAudio();
+    comecarFala(ocupada);
     return true;
   }
   function falarProximo() {
@@ -1333,14 +1413,13 @@
   function ouvir(desde = 1) {
     if (!sintese) { anunciar('Este navegador não oferece leitura em voz alta.'); return; }
     fala.ficha++;
-    sintese.cancel();
+    const ocupada = interromperVoz();
     const nums = [...new Set([...elCap.querySelectorAll('.v[data-v]')].map((s) => Number(s.dataset.v)))];
     fala.fila = nums.filter((n) => n >= desde);
     fala.i = 0; fala.ativa = true; fala.pausada = false; fala.modo = 'biblia'; fala.aoFim = null; fala.aoParar = null;
     btnOuvir.setAttribute('aria-pressed', 'true');
-    $('#barra-audio').hidden = false;
-    $('#audio-pausa').textContent = 'Pausar';
-    falarProximo();
+    prepararBarraAudio();
+    comecarFala(ocupada);
   }
   function pararAudio() {
     if (!fala.ativa) return;
@@ -1358,7 +1437,7 @@
     if (aoParar) aoParar();
   }
   btnOuvir.addEventListener('click', () => { if (fala.ativa) pararAudio(); else ouvir(1); });
-  $('#audio-parar').addEventListener('click', pararAudio);
+  $('#audio-parar').addEventListener('click', () => { if (!fala.ativa) $('#barra-audio').hidden = true; pararAudio(); }); // também fecha um aviso
   $('#audio-pausa').addEventListener('click', () => {
     if (!fala.ativa) return;
     fala.pausada = !fala.pausada;
@@ -1381,7 +1460,7 @@
   let pedidos = [];
   let abaPedidos = 'pedir'; // 'pedir' | 'comunidade'
   const MAOS = '<span class="maos" aria-hidden="true">🙏</span>';
-  const dataPedido = (iso) => escHtml(new Date(iso).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' }));
+  const dataPedido = (iso) => escHtml(dataBr(iso));
   const textoRezaram = (n) => (n === 1 ? '1 pessoa rezou' : `${n} pessoas rezaram`);
   function desenharPedidos() {
     const meus = pedidos.filter((p) => p.meu);

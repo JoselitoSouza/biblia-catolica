@@ -228,12 +228,19 @@
 <main id="liturgia" class="liturgia" tabindex="-1" hidden>
   <h1>Liturgia Diária</h1>
   <div class="lit-data">
-    <label for="lit-campo-data">Data da liturgia</label>
+    <label for="lit-campo-texto">Data da liturgia</label>
     <div class="lit-data-linha">
-      <input type="date" id="lit-campo-data" aria-describedby="lit-semana">
+      <span class="lit-data-campo">
+        <input type="text" id="lit-campo-texto" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="dd/mm/aaaa" aria-describedby="lit-semana lit-data-erro">
+        <span class="lit-calendario">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>
+          <input type="date" id="lit-campo-data" aria-label="Escolher a data no calendário">
+        </span>
+      </span>
       <span id="lit-semana" class="lit-semana"></span>
       <button type="button" id="lit-hoje" class="btn-secundario" hidden>Voltar para hoje</button>
     </div>
+    <p id="lit-data-erro" class="lit-data-erro" role="alert" hidden>Data inválida. Use o formato dia/mês/ano, por exemplo 25/12/2026.</p>
   </div>
   <div id="lit-corpo"></div>
   <footer class="rodape">

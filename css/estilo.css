@@ -164,7 +164,8 @@ button:active:not(:disabled) { transform: scale(.97); }
   border: 1px solid var(--borda); border-radius: 999px; box-shadow: var(--sombra); font-size: .9rem;
 }
 .barra-audio button { min-height: 36px; }
-.barra-audio span { padding-right: .5rem; color: var(--suave); }
+.barra-audio span { min-width: 0; padding-right: .5rem; color: var(--suave); line-height: 1.35; }
+.barra-audio:has([hidden]) { border-radius: var(--r-m); }
 
 /* =====================================================================
    Início
@@ -344,7 +345,16 @@ button:active:not(:disabled) { transform: scale(.97); }
 .lit-data { margin: 0 0 1.4rem; padding: .9rem 1rem; background: var(--painel); border: 1px solid var(--borda); border-radius: var(--r-m); box-shadow: var(--sombra); }
 .lit-data label { display: block; font-size: .72rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--suave); margin-bottom: .45rem; }
 .lit-data-linha { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; }
-.lit-data input { min-height: 44px; padding: .3rem .8rem; background: var(--fundo); border: 1px solid var(--borda); border-radius: var(--r-p); font-weight: 700; }
+.lit-data-campo { display: inline-flex; align-items: stretch; background: var(--fundo); border: 1px solid var(--borda); border-radius: var(--r-p); overflow: hidden; }
+.lit-data-campo:focus-within { border-color: var(--acento); }
+#lit-campo-texto { width: 8.2rem; min-height: 44px; padding: .3rem .2rem .3rem .8rem; background: transparent; border: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+#lit-campo-texto[aria-invalid="true"] { color: var(--jesus); }
+.lit-calendario { position: relative; display: grid; place-items: center; width: 46px; color: var(--acento); border-left: 1px solid var(--borda); }
+.lit-calendario:hover { background: var(--acento-suave); }
+.lit-calendario input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
+.lit-calendario input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; cursor: pointer; }
+.lit-calendario:focus-within { outline: 2px solid var(--acento); outline-offset: -2px; }
+.lit-data-erro { margin: .6rem 0 0; font-size: .9rem; font-weight: 600; color: var(--jesus); }
 .lit-semana { color: var(--suave); font-weight: 500; }
 .lit-semana::first-letter { text-transform: uppercase; }
 .lit-dia { font-family: var(--titulo); font-size: 1.45rem; font-weight: 600; line-height: 1.25; letter-spacing: -.01em; margin: 0 0 .6rem; }
