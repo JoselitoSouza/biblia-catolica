@@ -1030,3 +1030,68 @@ a.btn-icone { color: inherit; text-decoration: none; }
 .missa-quem.quem-T { background: var(--acento); color: var(--sobre-acento); border-color: var(--acento); }
 .so-respostas .missa-falas .fala-P dd, .so-respostas .missa-falas .fala-L dd { color: var(--suave); font-size: .9rem; }
 .so-respostas .missa-falas .fala-T dd { font-size: 1.05rem; }
+
+/* ---------- Guia dos sacramentos ---------- */
+.sac-bloco { margin-top: 1.6rem; }
+.sac-bloco h2 { margin: 0 0 .7rem; font-family: var(--titulo); font-size: 1.3rem; font-weight: 600; color: var(--acento); }
+.sac-passos { list-style: none; margin: 0; padding: 0; counter-reset: sac; display: grid; gap: .6rem; }
+.sac-passos li { counter-increment: sac; position: relative; padding: .85rem 1rem .85rem 3.3rem; background: var(--painel); border: 1px solid var(--borda); border-radius: var(--r-m); box-shadow: var(--sombra); }
+.sac-passos li::before { content: counter(sac); position: absolute; left: .9rem; top: .85rem; width: 1.75rem; height: 1.75rem; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--acento); color: var(--sobre-acento); font-weight: 800; font-size: .85rem; }
+.sac-passos h3 { margin: 0 0 .25rem; font-size: 1.02rem; font-weight: 700; }
+.sac-passos p { margin: 0; line-height: 1.55; }
+.sac-lista { margin: 0; padding: .8rem 1rem .8rem 2.2rem; background: var(--painel); border: 1px solid var(--borda); border-radius: var(--r-m); box-shadow: var(--sombra); line-height: 1.55; }
+.sac-lista li + li { margin-top: .45rem; }
+.sac-falas { padding: .9rem 1rem; background: var(--painel); border: 1px solid var(--borda); border-radius: var(--r-m); box-shadow: var(--sombra); }
+.sac-links { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.6rem; }
+.sac-links a { text-decoration: none; }
+
+/* ---------- Quiz ---------- */
+.quiz { margin-top: 1rem; padding: 1.1rem 1.1rem 1.2rem; }
+.quiz > .btn-primario, .quiz-fim .btn-primario, .quiz-proxima { width: 100%; }
+.quiz-topo { display: flex; justify-content: space-between; color: var(--suave); font-size: .85rem; font-weight: 600; }
+.quiz-barra { height: 6px; margin: .45rem 0 .9rem; border-radius: 999px; background: var(--acento-suave); overflow: hidden; }
+.quiz-barra span { display: block; height: 100%; background: var(--acento); border-radius: 999px; transition: width .3s; }
+.quiz-pergunta { margin: 0 0 .9rem; font-size: 1.15rem; font-weight: 700; line-height: 1.4; }
+.quiz-pergunta:focus, .quiz-retorno:focus, .quiz-fim:focus { outline: none; }
+.quiz-opcoes { display: grid; gap: .5rem; }
+.quiz-opcao { display: flex; align-items: center; gap: .6rem; width: 100%; min-height: 50px; padding: .6rem .9rem; text-align: left; font: inherit; font-weight: 500; color: var(--texto); background: var(--fundo); border: 2px solid var(--borda); border-radius: var(--r-m); cursor: pointer; transition: border-color .15s, background .15s; }
+.quiz-opcao:hover:not([aria-disabled]) { border-color: var(--acento); background: var(--acento-suave); }
+.quiz-opcao[aria-disabled] { cursor: default; }
+.quiz-opcao.certa { border-color: #2e7d32; background: rgba(46, 125, 50, .13); font-weight: 700; }
+.quiz-opcao.errada { border-color: #c62828; background: rgba(198, 40, 40, .12); }
+.quiz-opcao.certa::after, .quiz-opcao.errada::after { margin-left: auto; font-weight: 800; }
+.quiz-opcao.certa::after { content: '✓'; color: #2e7d32; }
+.quiz-opcao.errada::after { content: '✗'; color: #c62828; }
+:root[data-tema="escuro"] .quiz-opcao.certa::after { color: #81c784; }
+:root[data-tema="escuro"] .quiz-opcao.errada::after { color: #ef9a9a; }
+.quiz-retorno { margin: .9rem 0; padding: .8rem .9rem; border-radius: var(--r-m); border-left: 4px solid #2e7d32; background: rgba(46, 125, 50, .08); line-height: 1.5; }
+.quiz-retorno.nao { border-left-color: #c62828; background: rgba(198, 40, 40, .07); }
+.quiz-retorno p { margin: 0 0 .4rem; }
+.quiz-retorno a { font-weight: 600; }
+.quiz-fim { text-align: center; }
+.quiz-placar { margin: .2rem 0 0; font-family: var(--titulo); font-size: 1.4rem; color: var(--suave); }
+.quiz-placar strong { font-size: 3rem; color: var(--acento); }
+.quiz-msg { margin: .3rem 0 .6rem; font-size: 1.1rem; font-weight: 600; }
+.quiz-recorde { margin: 0 0 .9rem; color: var(--ouro); font-weight: 700; }
+.quiz > .quiz-recorde { text-align: center; }
+
+/* ---------- Catequese infantil ---------- */
+.cq-progresso { margin: .6rem 0 0; color: var(--ouro); font-weight: 700; }
+.ora-cat a .cq-n { flex: none; width: 2rem; height: 2rem; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--acento-suave); color: var(--acento); font-weight: 800; font-size: .9rem; }
+.ora-cat a .cq-n.feita { background: #2e7d32; color: #fff; }
+.cq-acoes { display: flex; flex-wrap: wrap; gap: .5rem; margin: .8rem 0 1rem; }
+.cq-acoes a { text-decoration: none; }
+.cq-historia { padding: 1.1rem 1.2rem; background: var(--painel); border: 1px solid var(--borda); border-radius: var(--r-g); box-shadow: var(--sombra); font-family: var(--fonte); font-size: 1.15rem; line-height: 1.7; }
+.cq-historia p { margin: 0 0 .9rem; }
+.cq-historia p:last-child { margin-bottom: 0; }
+.cq-caixa { margin-top: .9rem; padding: .9rem 1.1rem; border-radius: var(--r-m); border: 1px solid var(--borda); background: var(--painel); }
+.cq-caixa h2 { margin: 0 0 .35rem; font-size: .8rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--ouro); }
+.cq-caixa p { margin: 0; line-height: 1.6; }
+.cq-lembrar { background: var(--acento-suave); border-color: transparent; }
+.cq-lembrar p { font-weight: 600; }
+.cq-rezar p { font-family: var(--fonte); font-style: italic; font-size: 1.08rem; }
+.cq-quiz-sec { margin-top: 1.6rem; }
+.cq-quiz-sec h2 { margin: 0; font-family: var(--titulo); font-size: 1.3rem; font-weight: 600; color: var(--acento); }
+.cq-nav { display: flex; justify-content: space-between; gap: 1rem; margin-top: 1.6rem; }
+.cq-nav a { font-weight: 600; text-decoration: none; }
+.cq-nav a:last-child { text-align: right; }

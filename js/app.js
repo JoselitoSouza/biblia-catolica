@@ -325,7 +325,7 @@
     }).join('');
   }
   // Mostra um dos painéis da tela Orações: a lista, uma oração, o terço interativo ou as novenas.
-  const painelOracoes = (qual) => ['ora-indice', 'ora-leitura', 'ora-terco', 'ora-novenas', 'ora-via', 'ora-lectio', 'ora-exame', 'ora-santo', 'ora-papas', 'ora-calendario', 'ora-busca', 'ora-planos', 'ora-anotacoes', 'ora-catecismo', 'ora-missa'].forEach((id) => { $('#' + id).hidden = id !== qual; });
+  const painelOracoes = (qual) => ['ora-indice', 'ora-leitura', 'ora-terco', 'ora-novenas', 'ora-via', 'ora-lectio', 'ora-exame', 'ora-santo', 'ora-papas', 'ora-calendario', 'ora-busca', 'ora-planos', 'ora-anotacoes', 'ora-catecismo', 'ora-missa', 'ora-sacramentos', 'ora-quiz', 'ora-catequese'].forEach((id) => { $('#' + id).hidden = id !== qual; });
   const ICONE_SOM = '<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 010 6M18 6.500a7.500 7.500 0 010 11"/></svg>';
   // Botão que lê em voz alta o bloco indicado (seletor CSS); some se o navegador não tem voz.
   const botaoOuvir = (alvo, rotulo) => (window.speechSynthesis
@@ -884,6 +884,7 @@
         + '<label class="lectio-rotulo" for="exame-nota">Outras anotações para a confissão</label>'
         + `<textarea id="exame-nota" class="lectio-proposito" maxlength="1000" placeholder="Escreva aqui, se quiser…">${escHtml(x.nota)}</textarea>`
         + `<div class="ora-texto">${htmlOracao('# Como se confessar\n\n' + EXAME.confissao.trim() + (contricao ? `\n\n# Ato de contrição\n\n${contricao.texto.trim()}` : ''))}</div>`
+        + '<p class="cat-nota"><a href="#/sacramentos/confissao">Passo a passo da Confissão, com as palavras da absolvição →</a></p>'
         + '<div class="exame-apagar"><button type="button" class="btn-secundario" id="exame-apagar">Apagar minhas marcações</button><p class="lectio-nota">Depois da confissão, apague as marcações. Elas também se apagam sozinhas após 30 dias sem alteração.</p></div>';
       botoes = `<a class="btn-secundario" href="#/exame/${total}">Anterior</a><a class="btn-primario" href="#/oracoes">Concluir</a>`;
     } else {
@@ -1086,6 +1087,215 @@
     }
     const ir = e.target.closest('[data-ir]');
     if (ir) { const h = document.getElementById(ir.dataset.ir); h.scrollIntoView({ block: 'start' }); h.focus({ preventScroll: true }); }
+  });
+
+  // ---------- Guia dos sacramentos ----------
+  // Os guias vêm de dados/sacramentos.js: como se preparar e como acontece cada sacramento,
+  // em blocos de passos, listas e diálogos, com links para as orações e para o Catecismo.
+  const SACRAMENTOS = window.SACRAMENTOS || [];
+  function blocoSacramento(b) {
+    let h = `<section class="sac-bloco"><h2>${escHtml(b.t)}</h2>`;
+    if (b.passos) h += '<ol class="sac-passos">' + b.passos.map(([n, t]) => `<li><h3>${escHtml(n)}</h3><p>${escHtml(t)}</p></li>`).join('') + '</ol>';
+    if (b.lista) h += '<ul class="sac-lista">' + b.lista.map((t) => `<li>${escHtml(t)}</li>`).join('') + '</ul>';
+    if (b.falas) h += '<dl class="missa-falas sac-falas">' + b.falas.map(([q, t]) => `<div class="fala-${q}"><dt><b class="missa-quem quem-${q}" aria-label="${QUEM[q]}">${q === 'P' ? 'S' : q}</b></dt><dd>${escHtml(t)}</dd></div>`).join('') + '</dl>';
+    if (b.texto) h += `<p>${escHtml(b.texto)}</p>`;
+    return h + '</section>';
+  }
+  function mostrarSacramentos(id) {
+    pararAudio();
+    limparSelecao();
+    alternarTela('oracoes');
+    painelOracoes('ora-sacramentos');
+    $('#titulo-tela').textContent = 'Sacramentos';
+    $('#menu-oracoes').removeAttribute('aria-current');
+    const el = $('#ora-sacramentos');
+    const s = SACRAMENTOS.find((x) => x.id === id);
+    if (!s) {
+      el.innerHTML = '<a class="ora-voltar" href="#/">← Início</a><h1>Guia dos sacramentos</h1>'
+        + '<p class="ora-desc">Os sete sinais do amor de Deus que Jesus confiou à Igreja: como se preparar, como acontece cada celebração e o que dizer. Comece pela Confissão, com o passo a passo para se confessar.</p>'
+        + '<section class="ora-cat"><ul>'
+        + SACRAMENTOS.map((x) => `<li><a href="#/sacramentos/${x.id}"><span>${escHtml(x.nome)}<small class="cat-cic">${escHtml(x.sub)}</small></span>${SETA_ORACAO}</a></li>`).join('')
+        + '</ul></section>'
+        + '<p class="cat-nota">Documentos, cursos e idades mínimas mudam de uma diocese para outra: confirme sempre na secretaria da sua paróquia.</p>';
+      document.title = 'Guia dos sacramentos';
+    } else {
+      const links = [...s.links, ['Entender melhor no Catecismo', `#/catecismo/${s.cat}`]];
+      el.innerHTML = '<a class="ora-voltar" href="#/sacramentos">← Sacramentos</a>'
+        + `<p class="sobrelinha">${escHtml(s.sub)}</p><h1>${escHtml(s.nome)}</h1><p class="ora-desc">${escHtml(s.intro)}</p>`
+        + s.blocos.map(blocoSacramento).join('')
+        + '<nav class="sac-links" aria-label="Veja também">' + links.map(([t, h]) => `<a class="btn-secundario" href="${h}">${escHtml(t)} →</a>`).join('') + '</nav>'
+        + '<p class="cat-nota">Documentos, cursos e idades mínimas mudam de uma diocese para outra: confirme sempre na secretaria da sua paróquia.</p>';
+      document.title = s.nome + ' · Sacramentos';
+    }
+    window.scrollTo(0, 0);
+    if (!primeira) { $('#anuncio').textContent = s ? s.nome : 'Guia dos sacramentos'; $('#oracoes').focus({ preventScroll: true }); }
+  }
+
+  // ---------- Quiz (bíblico e da catequese) ----------
+  // Um só motor para as duas telas: as opções são embaralhadas a cada pergunta, a resposta certa
+  // aparece com a explicação e o link para o versículo. O recorde do quiz bíblico fica só no aparelho.
+  const QUIZ = window.QUIZ || [];
+  const QUIZ_RODADA = 10;
+  const embaralhar = (a) => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+  const partesRef = (ref) => { const m = /^(\S+) (\d+):(\d+)$/.exec(ref); return { id: m[1], c: +m[2], v: +m[3] }; };
+  const nomeRef = (ref) => { const r = partesRef(ref); return `${r.id === 'PSA' ? 'Salmo' : POR_ID[r.id].nome} ${r.c},${r.v}`; };
+  const linkRef = (ref) => { const r = partesRef(ref); return `#/${r.id}/${r.c}/${r.v}`; };
+  const jogos = {}; // estado de cada quiz aberto, pela id do elemento
+  function novoQuiz(el, perguntas, opcoes) {
+    jogos[el.id] = { perguntas: perguntas.map((q) => ({ ...q, ordem: embaralhar(q.o.map((_, i) => i)) })), i: 0, acertos: 0, opcoes };
+    desenharQuiz(el);
+  }
+  function desenharQuiz(el, foco) {
+    const j = jogos[el.id];
+    if (j.i >= j.perguntas.length) {
+      const n = j.perguntas.length;
+      const msg = j.acertos === n ? 'Perfeito! Você acertou todas!' : j.acertos >= n * 0.7 ? 'Muito bem!' : j.acertos >= n * 0.4 ? 'Bom trabalho! Continue lendo a Bíblia.' : 'Que tal tentar de novo? A Bíblia está cheia de histórias para descobrir.';
+      const extra = j.opcoes.aoTerminar ? j.opcoes.aoTerminar(j.acertos, n) : '';
+      el.innerHTML = `<div class="quiz-fim" tabindex="-1"><p class="quiz-placar"><strong>${j.acertos}</strong> de ${n}</p><p class="quiz-msg">${msg}</p>${extra}`
+        + `<button type="button" class="btn-primario" data-quiz="denovo">${escHtml(j.opcoes.denovo || 'Jogar de novo')}</button></div>`;
+      anunciar(`Fim do quiz: ${j.acertos} de ${n} acertos.`);
+      el.querySelector('.quiz-fim').focus();
+      return;
+    }
+    const q = j.perguntas[j.i];
+    const respondida = q.escolha !== undefined;
+    let h = `<div class="quiz-topo"><span>Pergunta ${j.i + 1} de ${j.perguntas.length}</span><span>${j.acertos} ${j.acertos === 1 ? 'acerto' : 'acertos'}</span></div>`
+      + `<div class="quiz-barra" aria-hidden="true"><span style="width:${(j.i / j.perguntas.length) * 100}%"></span></div>`
+      + `<p class="quiz-pergunta" id="${el.id}-p" tabindex="-1">${escHtml(q.p)}</p><div class="quiz-opcoes" role="group" aria-labelledby="${el.id}-p">`;
+    q.ordem.forEach((k) => {
+      let cls = '';
+      if (respondida) cls = k === q.c ? ' certa' : k === q.escolha ? ' errada' : '';
+      const marca = respondida && k === q.c ? '<span class="so-leitor"> (resposta certa)</span>' : respondida && k === q.escolha ? '<span class="so-leitor"> (sua resposta)</span>' : '';
+      h += `<button type="button" class="quiz-opcao${cls}" data-quiz-op="${k}"${respondida ? ' aria-disabled="true"' : ''}>${escHtml(q.o[k])}${marca}</button>`;
+    });
+    h += '</div>';
+    if (respondida) {
+      const certo = q.escolha === q.c;
+      h += `<div class="quiz-retorno ${certo ? 'ok' : 'nao'}" tabindex="-1"><p><strong>${certo ? 'Acertou!' : 'Não foi dessa vez.'}</strong> ${certo ? '' : 'A resposta é: ' + escHtml(q.o[q.c]) + '.'}</p>`
+        + (q.exp ? `<p>${escHtml(q.exp)}</p>` : '')
+        + `<a href="${linkRef(q.ref)}">Ler em ${escHtml(nomeRef(q.ref))} →</a></div>`
+        + `<button type="button" class="btn-primario quiz-proxima" data-quiz="proxima">${j.i + 1 < j.perguntas.length ? 'Próxima pergunta' : 'Ver resultado'}</button>`;
+    }
+    el.innerHTML = h;
+    if (foco === 'retorno') el.querySelector('.quiz-retorno').focus();
+    else if (foco === 'pergunta') el.querySelector('.quiz-pergunta').focus();
+  }
+  function cliqueQuiz(e, el) {
+    const j = jogos[el.id];
+    if (!j) return false;
+    const op = e.target.closest('[data-quiz-op]');
+    if (op && el.contains(op)) {
+      const q = j.perguntas[j.i];
+      if (q.escolha !== undefined) return true;
+      q.escolha = Number(op.dataset.quizOp);
+      if (q.escolha === q.c) j.acertos++;
+      desenharQuiz(el, 'retorno');
+      return true;
+    }
+    const b = e.target.closest('[data-quiz]');
+    if (b && el.contains(b)) {
+      if (b.dataset.quiz === 'proxima') { j.i++; desenharQuiz(el, 'pergunta'); } else if (b.dataset.quiz === 'denovo') j.opcoes.reiniciar();
+      return true;
+    }
+    return false;
+  }
+  function rodadaBiblica() { novoQuiz($('#quiz-jogo'), embaralhar(QUIZ).slice(0, QUIZ_RODADA), { aoTerminar: fimBiblico, reiniciar: rodadaBiblica }); $('#quiz-jogo .quiz-pergunta').focus(); }
+  function fimBiblico(acertos, n) {
+    const antes = ler('quizRecorde', 0);
+    if (acertos > antes) guardarLocal('quizRecorde', acertos);
+    return acertos > antes && antes > 0 ? '<p class="quiz-recorde">Novo recorde!</p>' : `<p class="quiz-recorde">Seu recorde: ${Math.max(antes, acertos)} de ${n}</p>`;
+  }
+  function mostrarQuiz() {
+    pararAudio();
+    limparSelecao();
+    alternarTela('oracoes');
+    painelOracoes('ora-quiz');
+    $('#titulo-tela').textContent = 'Quiz bíblico';
+    $('#menu-oracoes').removeAttribute('aria-current');
+    const rec = ler('quizRecorde', 0);
+    $('#ora-quiz').innerHTML = '<a class="ora-voltar" href="#/">← Início</a><h1>Quiz bíblico</h1>'
+      + `<p class="ora-desc">Teste o que você sabe da Bíblia: cada rodada tem ${QUIZ_RODADA} perguntas sorteadas entre ${QUIZ.length}, do Gênesis ao Apocalipse. Depois de responder, veja a explicação e leia o versículo.</p>`
+      + `<div id="quiz-jogo" class="quiz via-cartao"><p class="quiz-recorde">${rec ? `Seu recorde: ${rec} de ${QUIZ_RODADA}` : 'Pronto para começar?'}</p><button type="button" class="btn-primario" data-quiz-iniciar>Começar</button></div>`
+      + '<p class="cat-nota">Para as crianças, há perguntas mais fáceis em cada lição da <a href="#/catequese">Catequese infantil</a>.</p>';
+    delete jogos['quiz-jogo'];
+    document.title = 'Quiz bíblico';
+    window.scrollTo(0, 0);
+    if (!primeira) { $('#anuncio').textContent = 'Quiz bíblico'; $('#oracoes').focus({ preventScroll: true }); }
+  }
+  $('#ora-quiz').addEventListener('click', (e) => {
+    if (e.target.closest('[data-quiz-iniciar]')) { rodadaBiblica(); return; }
+    const el = $('#quiz-jogo');
+    if (el) cliqueQuiz(e, el);
+  });
+
+  // ---------- Catequese infantil ----------
+  // Lições de dados/catequese.js para ler com as crianças: história, mensagem, oração, conversa
+  // em família e três perguntas. As lições concluídas ficam marcadas só neste aparelho.
+  const CATEQUESE = window.CATEQUESE || [];
+  function mostrarCatequese(id) {
+    pararAudio();
+    limparSelecao();
+    alternarTela('oracoes');
+    painelOracoes('ora-catequese');
+    $('#titulo-tela').textContent = 'Catequese';
+    $('#menu-oracoes').removeAttribute('aria-current');
+    const el = $('#ora-catequese');
+    const feitas = ler('catequeseFeitas', []);
+    const i = CATEQUESE.findIndex((x) => x.id === id);
+    delete jogos['cq-quiz'];
+    if (i < 0) {
+      const n = CATEQUESE.filter((x) => feitas.includes(x.id)).length;
+      el.innerHTML = '<a class="ora-voltar" href="#/">← Início</a><h1>Catequese infantil</h1>'
+        + '<p class="ora-desc">Histórias da Bíblia e da fé para ler com as crianças. Cada lição tem uma mensagem para lembrar, uma oração simples, uma pergunta para conversar em família e três perguntinhas.</p>'
+        + (n ? `<p class="cq-progresso">${n} de ${CATEQUESE.length} lições concluídas</p>` : '')
+        + '<section class="ora-cat"><ul>'
+        + CATEQUESE.map((x, k) => {
+          const ok = feitas.includes(x.id);
+          return `<li><a href="#/catequese/${x.id}"><span class="cq-n${ok ? ' feita' : ''}" aria-hidden="true">${ok ? '✓' : k + 1}</span><span>${escHtml(x.titulo)}${ok ? '<span class="so-leitor"> (concluída)</span>' : ''}</span>${SETA_ORACAO}</a></li>`;
+        }).join('')
+        + '</ul></section>'
+        + '<p class="cat-nota">Dica: leia a história em voz alta, deixe a criança fazer perguntas e termine rezando juntos. O botão “Ouvir” lê a história no celular.</p>';
+      document.title = 'Catequese infantil';
+    } else {
+      const l = CATEQUESE[i];
+      const ant = CATEQUESE[i - 1], prox = CATEQUESE[i + 1];
+      el.innerHTML = '<a class="ora-voltar" href="#/catequese">← Lições</a>'
+        + `<p class="sobrelinha">Lição ${i + 1} de ${CATEQUESE.length}</p><h1>${escHtml(l.titulo)}</h1>`
+        + `<div class="cq-acoes">${botaoOuvir('#cq-historia', l.titulo)}<a class="btn-secundario" href="${linkRef(l.ref)}">Ler na Bíblia: ${escHtml(nomeRef(l.ref))}</a></div>`
+        + `<div id="cq-historia" class="cq-historia">${l.historia.map((p) => `<p>${escHtml(p)}</p>`).join('')}</div>`
+        + `<section class="cq-caixa cq-lembrar"><h2>Para lembrar</h2><p>${escHtml(l.lembrar)}</p></section>`
+        + `<section class="cq-caixa cq-rezar"><h2>Vamos rezar</h2><p>${escHtml(l.oracao)}</p></section>`
+        + `<section class="cq-caixa cq-conversa"><h2>Para conversar em família</h2><p>${escHtml(l.conversa)}</p></section>`
+        + '<section class="cq-quiz-sec"><h2>Vamos ver se você entendeu?</h2>'
+        + `<div id="cq-quiz" class="quiz via-cartao"><button type="button" class="btn-primario" data-cq-iniciar>Responder ${l.quiz.length} perguntas</button></div></section>`
+        + '<nav class="cq-nav" aria-label="Outras lições">'
+        + (ant ? `<a href="#/catequese/${ant.id}">← ${escHtml(ant.titulo)}</a>` : '<span></span>')
+        + (prox ? `<a href="#/catequese/${prox.id}">${escHtml(prox.titulo)} →</a>` : '')
+        + '</nav>';
+      document.title = l.titulo + ' · Catequese';
+    }
+    window.scrollTo(0, 0);
+    if (!primeira) { $('#anuncio').textContent = i < 0 ? 'Catequese infantil' : CATEQUESE[i].titulo; $('#oracoes').focus({ preventScroll: true }); }
+  }
+  function quizCatequese() {
+    const l = CATEQUESE.find((x) => location.hash === '#/catequese/' + x.id);
+    if (!l) return;
+    novoQuiz($('#cq-quiz'), l.quiz, {
+      denovo: 'Responder de novo',
+      reiniciar: quizCatequese,
+      aoTerminar: () => {
+        const feitas = ler('catequeseFeitas', []);
+        if (!feitas.includes(l.id)) guardarLocal('catequeseFeitas', [...feitas, l.id]);
+        const k = CATEQUESE.indexOf(l);
+        return '<p class="quiz-recorde">Lição concluída!</p>' + (CATEQUESE[k + 1] ? `<p><a href="#/catequese/${CATEQUESE[k + 1].id}">Próxima lição: ${escHtml(CATEQUESE[k + 1].titulo)} →</a></p>` : '');
+      },
+    });
+    $('#cq-quiz .quiz-pergunta').focus();
+  }
+  $('#ora-catequese').addEventListener('click', (e) => {
+    if (e.target.closest('[data-cq-iniciar]')) { quizCatequese(); return; }
+    const el = $('#cq-quiz');
+    if (el) cliqueQuiz(e, el);
   });
 
   // ---------- Catecismo ----------
@@ -2023,6 +2233,11 @@
     if (location.hash === '#/terco') { mostrarTerco(); return; }
     if (location.hash === '#/anotacoes') { mostrarAnotacoes(); return; }
     if (location.hash === '#/missa') { mostrarMissa(); return; }
+    if (location.hash === '#/quiz') { mostrarQuiz(); return; }
+    const sac = /^#\/sacramentos(?:\/([a-z]+))?$/.exec(location.hash);
+    if (sac) { mostrarSacramentos(sac[1]); return; }
+    const cq = /^#\/catequese(?:\/([a-z]+))?$/.exec(location.hash);
+    if (cq) { mostrarCatequese(cq[1]); return; }
     const cat = /^#\/catecismo(?:\/([a-z0-9-]+))?(\?qa)?$/.exec(location.hash);
     if (cat) { mostrarCatecismo(cat[1], !!cat[2]); return; }
     const pla = /^#\/planos(?:\/([a-z]+)(?:\/(\d{1,3}))?)?$/.exec(location.hash);

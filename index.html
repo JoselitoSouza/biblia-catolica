@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#f6f2ec" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#121110" media="(prefers-color-scheme: dark)">
 <title>Bíblia Sagrada</title>
-<link rel="stylesheet" href="css/estilo.css?v=20261223h">
+<link rel="stylesheet" href="css/estilo.css?v=20261223i">
 </head>
 <body>
 <a class="pular" id="pular" href="#inicio">Pular para o conteúdo</a>
@@ -139,6 +139,11 @@
       <span class="cartao-texto"><strong>Guia da Missa</strong><span>As partes da celebração e as respostas do povo</span></span>
       <svg class="cartao-seta" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </a></li>
+    <li><a href="#/sacramentos" class="cartao">
+      <span class="cartao-icone" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28"><path d="M12 3.500s-6 6.600-6 10.800a6 6 0 0012 0C18 10.100 12 3.500 12 3.500z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 11v6M9.500 13.500h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+      <span class="cartao-texto"><strong>Sacramentos</strong><span>Como se confessar e como se preparar para cada sacramento</span></span>
+      <svg class="cartao-seta" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a></li>
     <li><a href="#/calendario" class="cartao">
       <span class="cartao-icone" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28"><rect x="4" y="5" width="16" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 9.500h16M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="9" cy="14" r="1.300" fill="currentColor"/><circle cx="15" cy="14" r="1.300" fill="currentColor"/></svg></span>
       <span class="cartao-texto"><strong>Calendário litúrgico</strong><span id="cartao-cal-sub">Tempos, cores, solenidades e dias de preceito</span></span>
@@ -152,6 +157,16 @@
     <li><a href="#/papas" class="cartao">
       <span class="cartao-icone" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28"><path d="M12 2.500v4M10 4.500h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M8 9.500C8 7.800 9.800 7 12 7s4 .8 4 2.500L17 20H7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M7.600 14h8.800" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span>
       <span class="cartao-texto"><strong>Papas da Igreja</strong><span>A história dos 267 papas, de São Pedro a Leão XIV</span></span>
+      <svg class="cartao-seta" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a></li>
+    <li><a href="#/catequese" class="cartao">
+      <span class="cartao-icone" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28"><path d="M12 3.500l2.500 5.200 5.600.8-4 4 1 5.600L12 16.400l-5.100 2.700 1-5.600-4-4 5.600-.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span>
+      <span class="cartao-texto"><strong>Catequese infantil</strong><span>Histórias da fé, orações e perguntinhas para as crianças</span></span>
+      <svg class="cartao-seta" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a></li>
+    <li><a href="#/quiz" class="cartao">
+      <span class="cartao-icone" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28"><circle cx="12" cy="12" r="8.500" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.600 9.600a2.500 2.500 0 114 2c-.9.6-1.600 1.100-1.600 2.200" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="17" r="1.100" fill="currentColor"/></svg></span>
+      <span class="cartao-texto"><strong>Quiz bíblico</strong><span>Perguntas sobre a Bíblia, com o versículo de cada resposta</span></span>
       <svg class="cartao-seta" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </a></li>
     <li><a href="#/pedidos" class="cartao">
@@ -252,6 +267,9 @@
   <section id="ora-anotacoes" class="via anotacoes" hidden></section>
   <section id="ora-catecismo" class="via catecismo" hidden></section>
   <section id="ora-missa" class="via missa" hidden></section>
+  <section id="ora-sacramentos" class="via sacramentos" hidden></section>
+  <section id="ora-quiz" class="via quiz-tela" hidden></section>
+  <section id="ora-catequese" class="via catequese" hidden></section>
   <section id="ora-busca" class="busca" aria-labelledby="busca-h1" hidden>
     <a class="ora-voltar" href="#/biblia">← Bíblia</a>
     <h1 id="busca-h1">Buscar na Bíblia</h1>
@@ -568,6 +586,9 @@
 <script src="dados/planos.js?v=20261223"></script>
 <script src="dados/catecismo.js?v=20261223"></script>
 <script src="dados/missa.js?v=20261223"></script>
-<script src="js/app.js?v=20261223h"></script>
+<script src="dados/sacramentos.js?v=20261223"></script>
+<script src="dados/quiz.js?v=20261223"></script>
+<script src="dados/catequese.js?v=20261223"></script>
+<script src="js/app.js?v=20261223i"></script>
 </body>
 </html>
