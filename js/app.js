@@ -113,6 +113,22 @@
   let continuarAudio = false;
   let primeira = true;
 
+  // No computador, se o topo não couber (nome de livro longo, janela estreita), tira os rótulos dos botões
+  // e, se ainda faltar espaço, encurta os nomes do menu.
+  function ajustarTopo() {
+    const topo = $('.topo');
+    topo.classList.remove('compacto', 'compacto2', 'compacto3');
+    if (!matchMedia('(min-width: 800px)').matches) return;
+    const cabe = () => { let soma = 0; for (const f of topo.children) if (f.offsetParent !== null && getComputedStyle(f).position !== 'absolute') soma += Math.max(f.offsetWidth, f.scrollWidth); for (const s of [$('#ref-atual'), $('#rot-conta')]) if (s.offsetParent !== null) soma += s.scrollWidth - s.clientWidth; /* texto cortado com reticências */ const cs = getComputedStyle(topo); return soma + parseFloat(cs.columnGap || 0) * (topo.children.length - 1) + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) <= topo.clientWidth; };
+    if (cabe()) return;
+    topo.classList.add('compacto');
+    if (cabe()) return;
+    topo.classList.add('compacto2');
+    if (!cabe()) topo.classList.add('compacto3');
+  }
+  if (document.fonts) document.fonts.ready.then(() => ajustarTopo()); // a largura dos textos muda quando a fonte termina de carregar
+  let timerTopo = 0;
+  window.addEventListener('resize', () => { clearTimeout(timerTopo); timerTopo = setTimeout(ajustarTopo, 100); });
   function alternarTela(tela) { // 'inicio' | 'biblia' | 'liturgia' | 'oracoes'
     const naBiblia = tela === 'biblia';
     const marcar = (el, sim) => { if (sim) el.setAttribute('aria-current', 'page'); else el.removeAttribute('aria-current'); };
@@ -134,6 +150,7 @@
     marcar($('#menu-inicio'), tela === 'inicio');
     marcar($('#menu-biblia'), naBiblia);
     marcar($('#menu-liturgia'), tela === 'liturgia');
+    ajustarTopo();
   }
   // ---------- Liturgia Diária ----------
   const API_LITURGIA = 'https://liturgia.up.railway.app/v2/';
@@ -1803,6 +1820,7 @@
     document.title = `${nomeCap(alvo.id, alvo.cap)} — Bíblia Sagrada`;
     $('#ref-longa').textContent = nomeCap(alvo.id, alvo.cap);
     $('#ref-curta').textContent = `${livro.abrev} ${alvo.cap}`; // no celular, a abreviatura deixa espaço para o nome da conta
+    ajustarTopo();
     $('#btn-livros').setAttribute('aria-label', `${nomeCap(alvo.id, alvo.cap)}. Escolher livro e capítulo`);
     atualizarBotaoFavorito();
     listarFavoritos();
@@ -2337,6 +2355,7 @@
     $('#conta-email').textContent = usuario ? usuario.email : '';
     $('#rot-conta').textContent = usuario ? String(usuario.email || 'Conta').split('@')[0] : 'Entrar';
     $('#btn-conta').classList.toggle('logado', !!usuario);
+    ajustarTopo();
     $('#btn-conta').setAttribute('aria-label', usuario ? `Conta: ${usuario.email}` : 'Entrar na conta');
     listarFavoritos();
     telaPedidos();
