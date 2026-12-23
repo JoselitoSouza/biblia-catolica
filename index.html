@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#f6f2ec" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#121110" media="(prefers-color-scheme: dark)">
 <title>Bíblia Sagrada</title>
-<link rel="stylesheet" href="css/estilo.css?v=20261223b">
+<link rel="stylesheet" href="css/estilo.css?v=20261223c">
 </head>
 <body>
 <a class="pular" id="pular" href="#inicio">Pular para o conteúdo</a>
@@ -116,6 +116,11 @@
     <li><a href="#/biblia" id="cartao-biblia" class="cartao cartao-destaque">
       <span class="cartao-icone" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28"><path d="M6 3h12v18H6a2 2 0 01-2-2V5a2 2 0 012-2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M11 7v8M8 10h6" stroke="currentColor" stroke-width="1.600" stroke-linecap="round"/></svg></span>
       <span class="cartao-texto"><strong>Bíblia Sagrada</strong><span id="cartao-biblia-sub">Os 73 livros da Bíblia católica</span></span>
+      <svg class="cartao-seta" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a></li>
+    <li><a href="#/planos" class="cartao">
+      <span class="cartao-icone" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28"><path d="M5 4.500h11a3 3 0 013 3V20H8a3 3 0 01-3-3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 11l2 2 4-4.500" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span class="cartao-texto"><strong>Planos de leitura</strong><span id="cartao-planos-sub">Bíblia em um ano e Evangelhos em 90 dias</span></span>
       <svg class="cartao-seta" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </a></li>
     <li><a href="#/liturgia" class="cartao">
@@ -232,6 +237,7 @@
   <section id="ora-santo" class="via santo" hidden></section>
   <section id="ora-papas" class="via papas" hidden></section>
   <section id="ora-calendario" class="via calendario" hidden></section>
+  <section id="ora-planos" class="via planos" hidden></section>
   <section id="ora-busca" class="busca" aria-labelledby="busca-h1" hidden>
     <a class="ora-voltar" href="#/biblia">← Bíblia</a>
     <h1 id="busca-h1">Buscar na Bíblia</h1>
@@ -336,6 +342,7 @@
   <article id="capitulo" class="capitulo" aria-live="off">
     <p class="aviso">Carregando…</p>
   </article>
+  <aside id="faixa-plano" class="faixa-plano" aria-label="Plano de leitura" hidden></aside>
   <nav class="nav-cap" aria-label="Capítulos">
     <button type="button" id="btn-anterior">← <span id="rot-anterior">Anterior</span></button>
     <button type="button" id="btn-proximo"><span id="rot-proximo">Próximo</span> →</button>
@@ -368,6 +375,7 @@
     <label class="so-leitor" for="filtro-livros">Buscar livro</label>
     <input type="search" id="filtro-livros" placeholder="Buscar livro…" autocomplete="off">
     <a class="livros-busca" href="#/busca" data-fechar><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><circle cx="10.500" cy="10.500" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 15l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Buscar uma palavra em toda a Bíblia</span></a>
+    <a class="livros-busca" href="#/planos" data-fechar><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M9 11l2 2 4-4.500" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Planos de leitura</span></a>
     <div id="lista-livros" class="lista-livros"></div>
   </div>
   <div id="painel-capitulos" hidden>
@@ -496,6 +504,7 @@
 <script src="dados/exame.js"></script>
 <script src="dados/santos.js"></script>
 <script src="dados/papas.js"></script>
-<script src="js/app.js?v=20261223b"></script>
+<script src="dados/planos.js?v=20261223"></script>
+<script src="js/app.js?v=20261223c"></script>
 </body>
 </html>

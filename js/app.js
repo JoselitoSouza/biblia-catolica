@@ -285,7 +285,7 @@
     }).join('');
   }
   // Mostra um dos painéis da tela Orações: a lista, uma oração, o terço interativo ou as novenas.
-  const painelOracoes = (qual) => ['ora-indice', 'ora-leitura', 'ora-terco', 'ora-novenas', 'ora-via', 'ora-lectio', 'ora-exame', 'ora-santo', 'ora-papas', 'ora-calendario', 'ora-busca'].forEach((id) => { $('#' + id).hidden = id !== qual; });
+  const painelOracoes = (qual) => ['ora-indice', 'ora-leitura', 'ora-terco', 'ora-novenas', 'ora-via', 'ora-lectio', 'ora-exame', 'ora-santo', 'ora-papas', 'ora-calendario', 'ora-busca', 'ora-planos'].forEach((id) => { $('#' + id).hidden = id !== qual; });
   const ICONE_SOM = '<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 010 6M18 6.500a7.500 7.500 0 010 11"/></svg>';
   // Botão que lê em voz alta o bloco indicado (seletor CSS); some se o navegador não tem voz.
   const botaoOuvir = (alvo, rotulo) => (window.speechSynthesis
@@ -991,6 +991,189 @@
     if (e.key === 'ArrowLeft') { e.preventDefault(); irNoticia(-1); } else if (e.key === 'ArrowRight') { e.preventDefault(); irNoticia(1); }
   });
 
+  // ---------- Planos de leitura ----------
+  // Os dias de cada plano vêm de dados/planos.js (gerado por ferramentas/gerar-planos.mjs).
+  // O progresso fica em 'planos' = { ano: { inicio: 'AAAA-MM-DD', feitos: [1, 2, …] }, … }, sincronizado com a conta.
+  const PLANOS = window.PLANOS || {};
+  let planoLendo = null; // { plano, dia }: a leitura aberta a partir de um plano
+  const lerPlanos = () => { const p = ler('planos', {}); return p && typeof p === 'object' ? p : {}; };
+  const estadoPlano = (k) => { const e = lerPlanos()[k]; return e && e.inicio ? { inicio: e.inicio, feitos: new Set(e.feitos || []) } : null; };
+  function guardarPlano(k, e) {
+    const todos = lerPlanos();
+    if (e) todos[k] = { inicio: e.inicio, feitos: [...e.feitos].sort((a, b) => a - b) }; else delete todos[k];
+    guardar('planos', todos);
+  }
+  const diaDoPlano = (e) => { // em que dia do plano estamos hoje (1 = o dia em que começou)
+    const [a, m, d] = e.inicio.split('-').map(Number), h = new Date();
+    return Math.floor((Date.UTC(h.getFullYear(), h.getMonth(), h.getDate()) - Date.UTC(a, m - 1, d)) / 864e5) + 1;
+  };
+  const dataDoDia = (e, n) => { const [a, m, d] = e.inicio.split('-').map(Number); return new Date(a, m - 1, d + n - 1); };
+  // "MAT 5:27-6:4" → { id, c1, v1, c2, v2 } (v1/v2 nulos quando são capítulos inteiros)
+  function lerTrecho(t) {
+    const [id, r] = t.split(' ');
+    const m = /^(\d+)(?::(\d+))?(?:-(\d+)(?::(\d+))?)?$/.exec(r);
+    const c1 = Number(m[1]);
+    if (!m[2]) return { id, c1, c2: m[3] ? Number(m[3]) : c1, v1: null, v2: null };
+    if (m[4]) return { id, c1, v1: Number(m[2]), c2: Number(m[3]), v2: Number(m[4]) };
+    return { id, c1, v1: Number(m[2]), c2: c1, v2: m[3] ? Number(m[3]) : Number(m[2]) };
+  }
+  function nomeTrecho(t, curto) {
+    const x = lerTrecho(t), l = POR_ID[x.id];
+    const nome = curto ? l.abrev : x.id === 'PSA' ? (x.c1 === x.c2 && !x.v1 ? 'Salmo' : 'Salmos') : l.nome;
+    if (!x.v1) return `${nome} ${x.c1}${x.c2 !== x.c1 ? '–' + x.c2 : ''}`;
+    if (x.c1 === x.c2) return `${nome} ${x.c1},${x.v1}${x.v2 !== x.v1 ? '-' + x.v2 : ''}`;
+    return `${nome} ${x.c1},${x.v1}–${x.c2},${x.v2}`;
+  }
+  const linkTrecho = (t) => { const x = lerTrecho(t); return `#/${x.id}/${x.c1}${x.v1 ? '/' + x.v1 : ''}`; };
+  const capsDoDia = (k, n) => PLANOS[k].dias[n - 1].flatMap((t) => { const x = lerTrecho(t); const r = []; for (let c = x.c1; c <= x.c2; c++) r.push(`${x.id}.${c}`); return r; });
+  function resumoPlano(k) {
+    const p = PLANOS[k], e = estadoPlano(k);
+    if (!e) return { iniciado: false, texto: `${p.dias.length} dias · não iniciado` };
+    const total = p.dias.length, lidos = e.feitos.size, pct = Math.round((lidos / total) * 100);
+    const hoje = Math.min(Math.max(diaDoPlano(e), 1), total);
+    let atraso = 0;
+    for (let n = 1; n <= hoje; n++) if (!e.feitos.has(n)) atraso++;
+    const situacao = lidos === total ? 'Plano concluído!' : atraso <= 1 ? 'Em dia' : `${atraso} dias de leitura pendentes`;
+    return { iniciado: true, lidos, total, pct, hoje, atraso, situacao, texto: `${lidos} de ${total} dias · ${pct}%` };
+  }
+  const barraPlano = (pct) => `<span class="plano-barra" aria-hidden="true"><span style="width:${pct}%"></span></span>`;
+  function proximoDia(k) {
+    const e = estadoPlano(k), total = PLANOS[k].dias.length;
+    if (!e) return 1;
+    for (let n = 1; n <= total; n++) if (!e.feitos.has(n)) return n;
+    return total;
+  }
+  function mostrarPlanos(k, dia) {
+    pararAudio();
+    limparSelecao();
+    alternarTela('oracoes');
+    painelOracoes('ora-planos');
+    $('#titulo-tela').textContent = 'Planos de leitura';
+    $('#menu-oracoes').removeAttribute('aria-current');
+    $('#menu-biblia').setAttribute('aria-current', 'page');
+    const el = $('#ora-planos');
+    const p = PLANOS[k];
+    if (!p) {
+      let html = '<a class="ora-voltar" href="#/">← Início</a><h1>Planos de leitura</h1>'
+        + '<p class="ora-desc">Leia a Palavra de Deus um pouco a cada dia e acompanhe o seu progresso.'
+        + (usuario ? ' O progresso fica guardado na sua conta.' : ' O progresso fica guardado neste aparelho; entre na sua conta para levá-lo a outros aparelhos.') + '</p><ul class="planos-lista">';
+      for (const [chave, pl] of Object.entries(PLANOS)) {
+        const r = resumoPlano(chave);
+        html += `<li><a class="plano-cartao" href="#/planos/${chave}"><strong>${escHtml(pl.nome)}</strong><span class="plano-desc">${escHtml(pl.desc)}</span>`
+          + (r.iniciado ? `${barraPlano(r.pct)}<span class="plano-info">${escHtml(r.texto)} · ${escHtml(r.situacao)}</span>` : `<span class="plano-info">${pl.dias.length} dias · toque para começar</span>`)
+          + `${SETA_ORACAO}</a></li>`;
+      }
+      el.innerHTML = html + '</ul>';
+      document.title = 'Planos de leitura';
+      window.scrollTo(0, 0);
+      if (!primeira) { $('#anuncio').textContent = 'Planos de leitura'; $('#oracoes').focus({ preventScroll: true }); }
+      return;
+    }
+    const e = estadoPlano(k), total = p.dias.length, r = resumoPlano(k);
+    let n = Number(dia);
+    const diaPedido = n >= 1 && n <= total;
+    if (!diaPedido) n = proximoDia(k);
+    const lido = !!(e && e.feitos.has(n));
+    let html = '<a class="ora-voltar" href="#/planos">← Planos de leitura</a>'
+      + `<h1>${escHtml(p.nome)}</h1><p class="ora-desc">${escHtml(p.desc)}</p>`;
+    if (!e) {
+      html += '<div class="via-cartao plano-comecar"><p>Comece hoje e leia um trecho por dia. Se atrasar, é só continuar de onde parou.</p>'
+        + '<button type="button" class="btn-primario" data-plano-acao="comecar">Começar hoje</button></div>';
+    } else {
+      html += `<div class="plano-progresso">${barraPlano(r.pct)}<p><strong>${r.lidos} de ${total} dias lidos (${r.pct}%)</strong>`
+        + `<span>Começou em ${escHtml(dataBr(dataDoDia(e, 1)))} · ${escHtml(r.situacao)}</span></p></div>`;
+    }
+    html += `<section class="via-cartao plano-dia" aria-labelledby="plano-dia-h"><p class="sobrelinha">${e ? `Previsto para ${escHtml(dataBr(dataDoDia(e, n)))}` : 'Primeira leitura'}${e && n === r.hoje && !lido ? ' · hoje' : ''}</p>`
+      + `<h2 id="plano-dia-h" tabindex="-1">Dia ${n}${lido ? ' <span class="plano-ok">✓ lido</span>' : ''}</h2><ul class="plano-trechos">`
+      + p.dias[n - 1].map((t) => `<li><a href="${linkTrecho(t)}" data-plano-ler="${n}">${escHtml(nomeTrecho(t))}${SETA_ORACAO}</a></li>`).join('') + '</ul>'
+      + (e ? `<button type="button" class="${lido ? 'btn-secundario' : 'btn-primario'} plano-marcar" data-plano-acao="marcar" data-dia="${n}" aria-pressed="${lido}">${lido ? '✓ Lido · desmarcar' : 'Marcar como lido'}</button>` : '')
+      + '<div class="plano-nav">'
+      + (n > 1 ? `<a class="btn-secundario" href="#/planos/${k}/${n - 1}" aria-label="Dia anterior: dia ${n - 1}">← Dia ${n - 1}</a>` : '<span></span>')
+      + (n < total ? `<a class="btn-secundario" href="#/planos/${k}/${n + 1}" aria-label="Dia seguinte: dia ${n + 1}">Dia ${n + 1} →</a>` : '<span></span>')
+      + '</div></section>';
+    // Todos os dias, em blocos de 30
+    html += '<h2 class="plano-todos-h">Todos os dias</h2><div class="plano-blocos">';
+    for (let ini = 1; ini <= total; ini += 30) {
+      const fim = Math.min(ini + 29, total);
+      let feitos = 0, lis = '';
+      for (let d = ini; d <= fim; d++) {
+        const ok = !!(e && e.feitos.has(d));
+        if (ok) feitos++;
+        lis += `<li${d === n ? ' class="atual"' : ''}>`
+          + (e ? `<input type="checkbox" id="pl-${d}" data-dia="${d}"${ok ? ' checked' : ''} aria-label="Dia ${d} lido">` : '')
+          + `<a href="#/planos/${k}/${d}"><span class="plano-n">Dia ${d}</span><span class="plano-t">${escHtml(p.dias[d - 1].map((t) => nomeTrecho(t, true)).join(' · '))}</span></a></li>`;
+      }
+      html += `<details${n >= ini && n <= fim ? ' open' : ''}><summary>Dias ${ini}–${fim}${e ? ` <span>${feitos}/${fim - ini + 1}</span>` : ''}</summary><ul class="plano-dias">${lis}</ul></details>`;
+    }
+    html += '</div>';
+    if (e) html += '<p class="plano-recomecar"><button type="button" class="btn-texto" data-plano-acao="recomecar">Recomeçar o plano do zero</button></p>';
+    el.innerHTML = html;
+    el.dataset.plano = k;
+    document.title = `${p.nome} · Dia ${n}`;
+    if (diaPedido && !primeira) { const h = $('#plano-dia-h'); window.scrollTo(0, 0); h.focus({ preventScroll: true }); $('#anuncio').textContent = `Dia ${n}`; }
+    else { window.scrollTo(0, 0); if (!primeira) { $('#anuncio').textContent = p.nome; $('#oracoes').focus({ preventScroll: true }); } }
+  }
+  function marcarDia(k, n, sim) {
+    const e = estadoPlano(k);
+    if (!e) return;
+    if (sim) e.feitos.add(n); else e.feitos.delete(n);
+    guardarPlano(k, e);
+  }
+  $('#ora-planos').addEventListener('click', (ev) => {
+    const k = $('#ora-planos').dataset.plano;
+    const leitura = ev.target.closest('[data-plano-ler]');
+    if (leitura && k) { planoLendo = { plano: k, dia: Number(leitura.dataset.planoLer) }; return; }
+    const b = ev.target.closest('[data-plano-acao]');
+    if (!b || !k) return;
+    const acao = b.dataset.planoAcao;
+    if (acao === 'comecar') { guardarPlano(k, { inicio: dataIso(new Date()), feitos: new Set() }); mostrarPlanos(k, 1); anunciar('Plano iniciado'); }
+    if (acao === 'recomecar' && confirm('Recomeçar o plano? O progresso marcado até agora será apagado.')) { guardarPlano(k, null); location.hash = `#/planos/${k}`; mostrarPlanos(k); }
+    if (acao === 'marcar') {
+      const n = Number(b.dataset.dia), sim = b.getAttribute('aria-pressed') !== 'true';
+      marcarDia(k, n, sim);
+      const prox = sim ? proximoDia(k) : n;
+      if (sim && prox !== n) location.hash = `#/planos/${k}/${prox}`; else mostrarPlanos(k, n);
+      anunciar(sim ? `Dia ${n} marcado como lido` : `Dia ${n} desmarcado`);
+    }
+  });
+  $('#ora-planos').addEventListener('change', (ev) => {
+    const c = ev.target.closest('input[data-dia]'), k = $('#ora-planos').dataset.plano;
+    if (!c || !k) return;
+    marcarDia(k, Number(c.dataset.dia), c.checked);
+    const r = resumoPlano(k); // atualiza só os números, sem redesenhar a lista (o foco fica no lugar)
+    const prog = $('#ora-planos .plano-progresso');
+    if (prog) prog.innerHTML = `${barraPlano(r.pct)}<p><strong>${r.lidos} de ${r.total} dias lidos (${r.pct}%)</strong><span>Começou em ${escHtml(dataBr(dataDoDia(estadoPlano(k), 1)))} · ${escHtml(r.situacao)}</span></p>`;
+    const det = c.closest('details'), sp = det && det.querySelector('summary span');
+    if (sp) sp.textContent = `${det.querySelectorAll('input:checked').length}/${det.querySelectorAll('input').length}`;
+    anunciar(c.checked ? `Dia ${c.dataset.dia} lido` : `Dia ${c.dataset.dia} desmarcado`);
+  });
+  // Na Bíblia: ao abrir uma leitura do plano, uma faixa no fim do capítulo leva de volta e marca o dia.
+  function faixaPlano(id, cap) {
+    const f = $('#faixa-plano');
+    const lp = planoLendo;
+    if (!lp || !PLANOS[lp.plano] || !estadoPlano(lp.plano) || !capsDoDia(lp.plano, lp.dia).includes(`${id}.${cap}`)) { f.hidden = true; return; }
+    const caps = capsDoDia(lp.plano, lp.dia), ultimo = caps[caps.length - 1] === `${id}.${cap}`;
+    const lido = estadoPlano(lp.plano).feitos.has(lp.dia);
+    f.innerHTML = `<p><span class="sobrelinha">${escHtml(PLANOS[lp.plano].nome)} · Dia ${lp.dia}</span>`
+      + `<span>${escHtml(PLANOS[lp.plano].dias[lp.dia - 1].map((t) => nomeTrecho(t)).join(' · '))}</span></p><div class="faixa-plano-acoes">`
+      + (lido ? '<span class="plano-ok">✓ Dia lido</span>' : `<button type="button" class="${ultimo ? 'btn-primario' : 'btn-secundario'}" data-faixa="marcar">Marcar o dia como lido</button>`)
+      + `<a class="btn-secundario" href="#/planos/${lp.plano}/${lp.dia}">Voltar ao plano</a></div>`;
+    f.hidden = false;
+  }
+  $('#faixa-plano').addEventListener('click', (ev) => {
+    if (!ev.target.closest('[data-faixa="marcar"]') || !planoLendo) return;
+    marcarDia(planoLendo.plano, planoLendo.dia, true);
+    anunciar(`Dia ${planoLendo.dia} marcado como lido`);
+    location.hash = `#/planos/${planoLendo.plano}/${proximoDia(planoLendo.plano)}`;
+  });
+  function cartaoPlanos() {
+    const ativos = Object.keys(PLANOS).filter((k) => estadoPlano(k));
+    const sub = $('#cartao-planos-sub');
+    if (!sub) return;
+    if (!ativos.length) { sub.textContent = 'Bíblia em um ano e Evangelhos em 90 dias'; return; }
+    sub.textContent = ativos.map((k) => { const r = resumoPlano(k); return `${PLANOS[k].nome}: ${r.pct}%`; }).join(' · ');
+  }
+
   // ---------- Busca por palavra em toda a Bíblia ----------
   // O texto puro dos versículos vem de dados/busca.js (gerado por ferramentas/gerar-busca.mjs),
   // baixado só na primeira busca.
@@ -1525,6 +1708,7 @@
     atualizarCartao();
     carregarNoticias();
     mostrarVersiculo();
+    cartaoPlanos();
     const agora = new Date();
     const h = agora.getHours();
     $('#saudacao').textContent = h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
@@ -1560,6 +1744,8 @@
     const cal = /^#\/calendario(?:\/(\d{4}-\d{2}))?$/.exec(location.hash);
     if (cal) { mostrarCalendario(cal[1]); return; }
     if (location.hash === '#/terco') { mostrarTerco(); return; }
+    const pla = /^#\/planos(?:\/([a-z]+)(?:\/(\d{1,3}))?)?$/.exec(location.hash);
+    if (pla) { mostrarPlanos(pla[1], pla[2]); return; }
     const bus = /^#\/busca(?:\/(.*))?$/.exec(location.hash);
     if (bus) { mostrarBusca(bus[1]); return; }
     const pap = /^#\/papas(?:\/(\d{1,3}))?$/.exec(location.hash);
@@ -1597,6 +1783,7 @@
     }
     const c = dados.capitulos[alvo.cap - 1];
     atual = { id: alvo.id, cap: alvo.cap };
+    faixaPlano(alvo.id, alvo.cap);
     guardar('posicao', atual);
 
     const titulo = alvo.id === 'PSA' ? `Salmo ${alvo.cap}` : nomeCap(alvo.id, alvo.cap);
@@ -2135,7 +2322,7 @@
   // ---------- Conta (Supabase): login opcional e sincronização ----------
   const CFG = window.BIBLIA_CONFIG || {};
   const dlgConta = $('#dlg-conta');
-  const SINCRONIZADOS = ['favoritos', 'destaques', 'posicao'];
+  const SINCRONIZADOS = ['favoritos', 'destaques', 'posicao', 'planos'];
   let sb = null;
   let usuario = null;
   let timerEnvio = null;
@@ -2166,12 +2353,15 @@
   };
 
   // Dados do usuário <-> conta
-  const docLocal = () => ({ favoritos, destaques, posicao: ler('posicao', null) });
+  const docLocal = () => ({ favoritos, destaques, posicao: ler('posicao', null), planos: lerPlanos() });
   function aplicarDados(d) {
     favoritos = (Array.isArray(d.favoritos) ? d.favoritos : []).filter((f) => f && POR_ID[f.id]);
     destaques = d.destaques && typeof d.destaques === 'object' ? d.destaques : {};
     guardarLocal('favoritos', favoritos);
     guardarLocal('destaques', destaques);
+    guardarLocal('planos', d.planos && typeof d.planos === 'object' ? d.planos : {});
+    if (!$('#inicio').hidden) cartaoPlanos();
+    if (!$('#ora-planos').hidden) mostrar(); // redesenha a tela do plano com o progresso da conta
     listarFavoritos();
     atualizarBotaoFavorito();
     elCap.querySelectorAll('.destacado').forEach((s) => s.classList.remove('destacado'));
@@ -2184,7 +2374,12 @@
     favs.sort((a, b) => POR_ID[a.id].pos - POR_ID[b.id].pos || a.cap - b.cap);
     const dest = { ...(remoto.destaques || {}) };
     for (const [k, v] of Object.entries(destaques)) dest[k] = [...new Set([...(dest[k] || []), ...v])];
-    return { favoritos: favs, destaques: dest, posicao: ler('posicao', null) || remoto.posicao || null };
+    const planos = { ...(remoto.planos || {}) }; // junta os dias lidos; vale o início mais antigo
+    for (const [k, e] of Object.entries(lerPlanos())) {
+      const r = planos[k];
+      planos[k] = !r ? e : { inicio: r.inicio < e.inicio ? r.inicio : e.inicio, feitos: [...new Set([...(r.feitos || []), ...(e.feitos || [])])].sort((a, b) => a - b) };
+    }
+    return { planos, favoritos: favs, destaques: dest, posicao: ler('posicao', null) || remoto.posicao || null };
   }
   async function enviar() {
     if (!sb || !usuario) return;
