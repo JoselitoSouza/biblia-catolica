@@ -802,3 +802,28 @@ a.btn-secundario { color: var(--texto); }
 .vers-acoes { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .9rem; }
 .vers-acoes .btn-primario, .vers-acoes .btn-secundario { display: inline-flex; align-items: center; gap: .45rem; text-decoration: none; }
 .vers-acoes > * { flex: 1 1 0; justify-content: center; white-space: nowrap; padding-inline: .7rem; font-size: .92rem; min-width: 0; }
+/* ---------- Busca na Bíblia ---------- */
+a.btn-icone { color: inherit; text-decoration: none; }
+.livros-busca { display: flex; align-items: center; gap: .5rem; min-height: 44px; margin: .5rem 0 .2rem; padding: .3rem .9rem; border-radius: 999px; background: var(--acento-suave); color: var(--acento); font-weight: 600; font-size: .92rem; text-decoration: none; }
+.livros-busca:hover { filter: brightness(.97); }
+.busca h1 { margin: .4rem 0 .3rem; }
+.busca-form { margin: .4rem 0 .2rem; }
+.busca-linha { display: flex; gap: .5rem; }
+.busca-linha .ora-filtro { flex: 1; min-width: 0; font-size: 1rem; }
+.busca-linha .btn-primario { flex: none; }
+.busca-opcoes { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; margin-top: .7rem; font-size: .92rem; color: var(--suave); }
+.busca-opcoes select { min-height: 40px; padding: .2rem .6rem; background: var(--painel); color: var(--texto); border: 1px solid var(--borda); border-radius: var(--r-p); font: inherit; }
+.busca-exata { display: inline-flex; align-items: center; gap: .4rem; min-height: 40px; cursor: pointer; }
+.busca-exata input { width: 1.1rem; height: 1.1rem; accent-color: var(--acento); }
+.busca-estado { margin: 1rem 0 .6rem; color: var(--suave); font-size: .92rem; }
+.busca-estado:empty { display: none; }
+.busca-res { list-style: none; margin: 0; padding: 0; background: var(--painel); border: 1px solid var(--borda); border-radius: var(--r-m); box-shadow: var(--sombra); overflow: hidden; }
+.busca-res:empty { display: none; }
+.busca-res li + li { border-top: 1px solid var(--borda); }
+.busca-res a { display: block; padding: .75rem 1rem; color: var(--texto); text-decoration: none; transition: background .15s; }
+.busca-res a:hover { background: var(--acento-suave); }
+.busca-res a:focus-visible { outline-offset: -3px; }
+.busca-ref { display: block; margin-bottom: .15rem; color: var(--acento); font-size: .85rem; font-weight: 700; }
+.busca-texto { font-family: var(--fonte); line-height: 1.5; }
+.busca-res mark { background: var(--destaque); color: inherit; border-radius: 3px; padding: 0 .1em; }
+.busca-mais { display: block; width: 100%; margin-top: .8rem; }

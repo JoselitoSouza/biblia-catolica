@@ -285,7 +285,7 @@
     }).join('');
   }
   // Mostra um dos painéis da tela Orações: a lista, uma oração, o terço interativo ou as novenas.
-  const painelOracoes = (qual) => ['ora-indice', 'ora-leitura', 'ora-terco', 'ora-novenas', 'ora-via', 'ora-lectio', 'ora-exame', 'ora-santo', 'ora-papas', 'ora-calendario'].forEach((id) => { $('#' + id).hidden = id !== qual; });
+  const painelOracoes = (qual) => ['ora-indice', 'ora-leitura', 'ora-terco', 'ora-novenas', 'ora-via', 'ora-lectio', 'ora-exame', 'ora-santo', 'ora-papas', 'ora-calendario', 'ora-busca'].forEach((id) => { $('#' + id).hidden = id !== qual; });
   const ICONE_SOM = '<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 010 6M18 6.500a7.500 7.500 0 010 11"/></svg>';
   // Botão que lê em voz alta o bloco indicado (seletor CSS); some se o navegador não tem voz.
   const botaoOuvir = (alvo, rotulo) => (window.speechSynthesis
@@ -991,6 +991,154 @@
     if (e.key === 'ArrowLeft') { e.preventDefault(); irNoticia(-1); } else if (e.key === 'ArrowRight') { e.preventDefault(); irNoticia(1); }
   });
 
+  // ---------- Busca por palavra em toda a Bíblia ----------
+  // O texto puro dos versículos vem de dados/busca.js (gerado por ferramentas/gerar-busca.mjs),
+  // baixado só na primeira busca.
+  const TROCA_ACENTO = {};
+  [['áàâãäå', 'a'], ['éèêë', 'e'], ['íìîï', 'i'], ['óòôõö', 'o'], ['úùûü', 'u'], ['ç', 'c'], ['ñ', 'n'], ['ý', 'y']]
+    .forEach(([de, para]) => { for (const c of de) { TROCA_ACENTO[c] = para; TROCA_ACENTO[c.toUpperCase()] = para; } });
+  // Tira acentos e põe em minúsculas sem mudar o tamanho do texto, para as posições servirem ao destaque.
+  const normalizar = (s) => s.replace(/[À-ÿ]/g, (c) => TROCA_ACENTO[c] || c).toLowerCase();
+  const LIVROS_NT = new Set(INDICE[1].grupos.flatMap((g) => g.livros.map((l) => l.id)));
+  const ESCOPO_BUSCA = {
+    tudo: () => true,
+    at: (id) => !LIVROS_NT.has(id),
+    nt: (id) => LIVROS_NT.has(id),
+    evangelhos: (id) => ['MAT', 'MRK', 'LUK', 'JHN'].includes(id),
+    salmos: (id) => id === 'PSA',
+  };
+  let baseBusca = null;
+  function carregarBusca() {
+    if (!baseBusca) {
+      baseBusca = new Promise((ok, erro) => {
+        const s = document.createElement('script');
+        s.src = 'dados/busca.js?v=20261223';
+        s.onload = () => {
+          const bruto = window.BUSCA_BIBLIA;
+          if (!bruto) { erro(new Error('Busca vazia')); return; }
+          const linhas = bruto.split('\n');
+          const norm = normalizar(bruto).split('\n');
+          delete window.BUSCA_BIBLIA;
+          ok(linhas.map((l, i) => {
+            const a = l.indexOf(' '), b = l.indexOf(' ', a + 1);
+            const [cap, v] = l.slice(a + 1, b).split(':');
+            return { id: l.slice(0, a), cap: Number(cap), v: Number(v), texto: l.slice(b + 1), norm: norm[i].slice(b + 1) };
+          }));
+        };
+        s.onerror = () => { baseBusca = null; erro(new Error('Falha ao baixar')); };
+        document.head.append(s);
+      });
+    }
+    return baseBusca;
+  }
+  // "pão vivo" entre aspas é procurado como frase; as outras palavras, cada uma em qualquer parte do versículo.
+  function termosBusca(q) {
+    const termos = [];
+    q = normalizar(q).replace(/[“”]/g, '"').replace(/"([^"]+)"?/g, (_, f) => { termos.push(f.trim()); return ' '; });
+    for (const p of q.split(/[\s,.;:!?()]+/)) if (p) termos.push(p);
+    return [...new Set(termos.map((t) => t.replace(/\s+/g, ' ')).filter((t) => t.replace(/[^\p{L}\d]/gu, '').length))];
+  }
+  const regexTermo = (t, exata) => new RegExp(`(?<![\\p{L}\\d])${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}${exata ? '(?![\\p{L}\\d])' : ''}`, 'gu');
+  function destacarBusca(r, regs) {
+    const faixas = [];
+    for (const re of regs) { re.lastIndex = 0; let m; while ((m = re.exec(r.norm))) faixas.push([m.index, m.index + m[0].length]); }
+    faixas.sort((a, b) => a[0] - b[0]);
+    let html = '', pos = 0;
+    for (const [i, f] of faixas) {
+      if (f <= pos) continue;
+      const ini = Math.max(i, pos);
+      html += escHtml(r.texto.slice(pos, ini)) + '<mark>' + escHtml(r.texto.slice(ini, f)) + '</mark>';
+      pos = f;
+    }
+    return html + escHtml(r.texto.slice(pos));
+  }
+  const refBusca = (r) => `${r.id === 'PSA' ? 'Sl' : POR_ID[r.id].abrev} ${r.cap},${r.v}`;
+  const BUSCA_LOTE = 50;
+  let buscaAtual = null; // { chave, achados, regs, mostrados, rolagem }
+  function mostrarMaisBusca(ate) {
+    const b = buscaAtual;
+    let html = '';
+    const fim = Math.min(ate, b.achados.length);
+    for (let i = b.mostrados; i < fim; i++) {
+      const r = b.achados[i];
+      html += `<li><a href="#/${r.id}/${r.cap}/${r.v}"><strong class="busca-ref">${escHtml(refBusca(r))}</strong>`
+        + `<span class="busca-texto">${destacarBusca(r, b.regs)}</span></a></li>`;
+    }
+    $('#busca-res').insertAdjacentHTML('beforeend', html);
+    b.mostrados = fim;
+    const resta = b.achados.length - fim;
+    $('#busca-mais').hidden = resta <= 0;
+    $('#busca-mais').textContent = `Mostrar mais ${Math.min(resta, BUSCA_LOTE)} de ${resta.toLocaleString('pt-BR')}`;
+  }
+  const numBr = (n) => n.toLocaleString('pt-BR');
+  async function mostrarBusca(pedido) {
+    pararAudio();
+    limparSelecao();
+    alternarTela('oracoes');
+    painelOracoes('ora-busca');
+    $('#titulo-tela').textContent = 'Buscar na Bíblia';
+    $('#menu-oracoes').removeAttribute('aria-current');
+    $('#menu-biblia').setAttribute('aria-current', 'page');
+    document.title = 'Buscar na Bíblia';
+    let q = '';
+    try { q = decodeURIComponent(pedido || '').trim(); } catch { q = ''; }
+    const campo = $('#busca-campo');
+    if (document.activeElement !== campo) campo.value = q;
+    const escopo = $('#busca-onde').value, exata = !$('#busca-variacoes').checked;
+    const estado = $('#busca-estado');
+    const termos = termosBusca(q);
+    const chave = JSON.stringify([termos, escopo, exata]);
+    if (!termos.length) {
+      buscaAtual = null;
+      $('#busca-res').innerHTML = '';
+      $('#busca-mais').hidden = true;
+      estado.textContent = q ? 'Digite ao menos uma letra ou número.' : '';
+      window.scrollTo(0, 0);
+      if (!primeira) campo.focus();
+      return;
+    }
+    if (buscaAtual && buscaAtual.chave === chave && $('#busca-res').children.length) { // volta de um versículo: mantém a lista
+      window.scrollTo(0, buscaAtual.rolagem || 0);
+      return;
+    }
+    estado.textContent = 'Carregando o texto da Bíblia…';
+    $('#busca-res').innerHTML = '';
+    $('#busca-mais').hidden = true;
+    let base;
+    try { base = await carregarBusca(); } catch {
+      estado.textContent = 'Não foi possível carregar o texto da Bíblia. Verifique a conexão e tente de novo.';
+      return;
+    }
+    if (location.hash !== '#/busca/' + (pedido || '')) return; // a pessoa já saiu daqui
+    const regs = termos.map((t) => regexTermo(t, exata));
+    const filtro = ESCOPO_BUSCA[escopo] || ESCOPO_BUSCA.tudo;
+    const achados = base.filter((r) => filtro(r.id) && regs.every((re) => { re.lastIndex = 0; return re.test(r.norm); }));
+    buscaAtual = { chave, achados, regs, mostrados: 0, rolagem: 0 };
+    const nt = achados.filter((r) => LIVROS_NT.has(r.id)).length;
+    const onde = { at: 'no Antigo Testamento', nt: 'no Novo Testamento', evangelhos: 'nos Evangelhos', salmos: 'nos Salmos' }[escopo] || 'em toda a Bíblia';
+    if (!achados.length) {
+      estado.textContent = `Nenhum versículo encontrado para “${q}” ${onde}.`;
+    } else {
+      estado.textContent = `${numBr(achados.length)} ${achados.length === 1 ? 'versículo encontrado' : 'versículos encontrados'}`
+        + (escopo === 'tudo' ? ` (Antigo Testamento: ${numBr(achados.length - nt)} · Novo Testamento: ${numBr(nt)})` : ` ${onde}`) + '.';
+    }
+    mostrarMaisBusca(BUSCA_LOTE);
+    window.scrollTo(0, 0);
+  }
+  $('#busca-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const q = $('#busca-campo').value.trim();
+    buscaAtual = null;
+    const h = '#/busca/' + encodeURIComponent(q);
+    if (location.hash === h) mostrarBusca(encodeURIComponent(q)); else location.hash = h;
+    $('#busca-campo').blur(); // fecha o teclado do celular
+  });
+  ['#busca-onde', '#busca-variacoes'].forEach((s) => $(s).addEventListener('change', () => {
+    if ($('#busca-campo').value.trim()) $('#busca-form').requestSubmit();
+  }));
+  $('#busca-mais').addEventListener('click', () => mostrarMaisBusca(buscaAtual.mostrados + BUSCA_LOTE));
+  $('#busca-res').addEventListener('click', (e) => { if (e.target.closest('a') && buscaAtual) buscaAtual.rolagem = window.scrollY; });
+
   // ---------- Versículo do dia ----------
   // Um versículo por dia, em sequência: a lista inteira passa antes de algum se repetir. O texto vem da própria Bíblia do aplicativo.
   const VERSICULOS = [
@@ -1020,7 +1168,7 @@
       if (conta(a) > conta(f)) t = t.replace(new RegExp(a + '(?!.*' + a + ')'), '');
       if (conta(f) > conta(a) && t.indexOf(f) < (t.indexOf(a) < 0 ? Infinity : t.indexOf(a))) t = t.replace(f, '');
     }
-    t = t.trim().replace(/[,;:]$/, "…");
+    t = t.replace(/\s+([,.;:!?])/g, '$1').trim().replace(/[,;:]$/, "…");
     return t.charAt(0).toUpperCase() + t.slice(1);
   }
   let versiculoHoje = null;
@@ -1412,6 +1560,8 @@
     const cal = /^#\/calendario(?:\/(\d{4}-\d{2}))?$/.exec(location.hash);
     if (cal) { mostrarCalendario(cal[1]); return; }
     if (location.hash === '#/terco') { mostrarTerco(); return; }
+    const bus = /^#\/busca(?:\/(.*))?$/.exec(location.hash);
+    if (bus) { mostrarBusca(bus[1]); return; }
     const pap = /^#\/papas(?:\/(\d{1,3}))?$/.exec(location.hash);
     if (pap) { mostrarPapas(pap[1]); return; }
     const sto = /^#\/santo(?:\/(\d{2}-\d{2}))?$/.exec(location.hash);

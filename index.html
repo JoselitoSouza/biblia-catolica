@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#f6f2ec" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#121110" media="(prefers-color-scheme: dark)">
 <title>Bíblia Sagrada</title>
-<link rel="stylesheet" href="css/estilo.css?v=20261223">
+<link rel="stylesheet" href="css/estilo.css?v=20261223b">
 </head>
 <body>
 <a class="pular" id="pular" href="#inicio">Pular para o conteúdo</a>
@@ -41,6 +41,10 @@
     <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
   </button>
   <div class="topo-acoes" id="topo-acoes">
+    <a href="#/busca" id="btn-buscar" class="btn-icone" aria-label="Buscar na Bíblia">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><circle cx="10.500" cy="10.500" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 15l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span class="rotulo">Buscar</span>
+    </a>
     <button type="button" id="btn-favorito" class="btn-icone btn-favorito" aria-pressed="false">
       <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
       <span class="rotulo" id="rot-favorito">Favoritar</span>
@@ -228,6 +232,32 @@
   <section id="ora-santo" class="via santo" hidden></section>
   <section id="ora-papas" class="via papas" hidden></section>
   <section id="ora-calendario" class="via calendario" hidden></section>
+  <section id="ora-busca" class="busca" aria-labelledby="busca-h1" hidden>
+    <a class="ora-voltar" href="#/biblia">← Bíblia</a>
+    <h1 id="busca-h1">Buscar na Bíblia</h1>
+    <p class="ora-desc">Procure uma palavra ou frase nos 73 livros. Acentos e maiúsculas não importam; para uma frase exata, use aspas, como “pão vivo”.</p>
+    <form id="busca-form" class="busca-form" role="search">
+      <div class="busca-linha">
+        <label class="so-leitor" for="busca-campo">Palavra ou frase</label>
+        <input type="search" id="busca-campo" class="ora-filtro" placeholder="Palavra ou frase…" autocomplete="off" enterkeyhint="search">
+        <button type="submit" class="btn-primario">Buscar</button>
+      </div>
+      <div class="busca-opcoes">
+        <label for="busca-onde">Onde</label>
+        <select id="busca-onde">
+          <option value="tudo">Toda a Bíblia</option>
+          <option value="at">Antigo Testamento</option>
+          <option value="nt">Novo Testamento</option>
+          <option value="evangelhos">Evangelhos</option>
+          <option value="salmos">Salmos</option>
+        </select>
+        <label class="busca-exata"><input type="checkbox" id="busca-variacoes"> Incluir variações (amor → amores, amoroso)</label>
+      </div>
+    </form>
+    <p id="busca-estado" class="busca-estado" role="status"></p>
+    <ol id="busca-res" class="busca-res"></ol>
+    <button type="button" id="busca-mais" class="btn-secundario busca-mais" hidden>Mostrar mais</button>
+  </section>
   <section id="ora-terco" class="terco" aria-labelledby="terco-h1" hidden>
     <a class="ora-voltar" href="#/oracoes/santo-terco">← Santo Terço</a>
     <h1 id="terco-h1" class="so-leitor">Terço interativo</h1>
@@ -337,6 +367,7 @@
   <div id="painel-livros">
     <label class="so-leitor" for="filtro-livros">Buscar livro</label>
     <input type="search" id="filtro-livros" placeholder="Buscar livro…" autocomplete="off">
+    <a class="livros-busca" href="#/busca" data-fechar><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><circle cx="10.500" cy="10.500" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 15l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Buscar uma palavra em toda a Bíblia</span></a>
     <div id="lista-livros" class="lista-livros"></div>
   </div>
   <div id="painel-capitulos" hidden>
@@ -465,6 +496,6 @@
 <script src="dados/exame.js"></script>
 <script src="dados/santos.js"></script>
 <script src="dados/papas.js"></script>
-<script src="js/app.js?v=20261223"></script>
+<script src="js/app.js?v=20261223b"></script>
 </body>
 </html>
