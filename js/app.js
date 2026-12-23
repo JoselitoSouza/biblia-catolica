@@ -285,7 +285,7 @@
     }).join('');
   }
   // Mostra um dos painéis da tela Orações: a lista, uma oração, o terço interativo ou as novenas.
-  const painelOracoes = (qual) => ['ora-indice', 'ora-leitura', 'ora-terco', 'ora-novenas', 'ora-via', 'ora-lectio', 'ora-exame', 'ora-santo'].forEach((id) => { $('#' + id).hidden = id !== qual; });
+  const painelOracoes = (qual) => ['ora-indice', 'ora-leitura', 'ora-terco', 'ora-novenas', 'ora-via', 'ora-lectio', 'ora-exame', 'ora-santo', 'ora-papas'].forEach((id) => { $('#' + id).hidden = id !== qual; });
   const ICONE_SOM = '<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 010 6M18 6.500a7.500 7.500 0 010 11"/></svg>';
   // Botão que lê em voz alta o bloco indicado (seletor CSS); some se o navegador não tem voz.
   const botaoOuvir = (alvo, rotulo) => (window.speechSynthesis
@@ -685,7 +685,7 @@
     primeira = false;
   }
   document.addEventListener('keydown', (e) => {
-    const painel = ['ora-via', 'ora-lectio', 'ora-exame', 'ora-santo'].find((id) => !$('#' + id).hidden);
+    const painel = ['ora-via', 'ora-lectio', 'ora-exame', 'ora-santo', 'ora-papas'].find((id) => !$('#' + id).hidden);
     if ($('#oracoes').hidden || !painel || e.altKey || e.ctrlKey || e.metaKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || document.querySelector('dialog[open]')) return;
     const alvo = e.key === 'ArrowRight' ? $(`#${painel} .via-acoes .btn-primario`) : e.key === 'ArrowLeft' ? $(`#${painel} .via-acoes .btn-secundario`) : null;
     if (alvo) { e.preventDefault(); location.hash = alvo.getAttribute('href'); }
@@ -991,6 +991,90 @@
     if (e.key === 'ArrowLeft') { e.preventDefault(); irNoticia(-1); } else if (e.key === 'ArrowRight') { e.preventDefault(); irNoticia(1); }
   });
 
+  // ---------- Papas da Igreja ----------
+  const PAPAS = window.PAPAS || []; // [nome, origem, início, fim, história]; posição + 1 = número do papa
+  const ROMANOS_SEC = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI'];
+  const eIso = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v);
+  const anoPapa = (v) => Number(String(v).match(/\d+/)[0]);
+  const dataPapa = (v) => (eIso(v) ? dataBr(v) : v); // 'AAAA-MM-DD' → dd/mm/aaaa; ano ou 'c. 88' ficam como estão
+  const anosPapa = (p) => { const a = eIso(p[2]) ? p[2].slice(0, 4) : p[2], f = !p[3] ? 'hoje' : eIso(p[3]) ? p[3].slice(0, 4) : p[3]; return a === f ? a : `${a}–${f}`; };
+  const seculoPapa = (p) => Math.floor((anoPapa(p[2]) - 1) / 100) + 1;
+  // Duração só quando as duas datas são exatas: "33 dias", "26 anos e 5 meses"…
+  function duracaoPapa(p) {
+    if (!eIso(p[2]) || (p[3] && !eIso(p[3]))) return '';
+    const [a1, m1, d1] = p[2].split('-').map(Number);
+    const fim = p[3] ? p[3].split('-').map(Number) : [new Date().getFullYear(), new Date().getMonth() + 1, new Date().getDate()];
+    const dias = Math.round((Date.UTC(fim[0], fim[1] - 1, fim[2]) - Date.UTC(a1, m1 - 1, d1)) / 864e5);
+    if (dias < 62) return `${dias} ${dias === 1 ? 'dia' : 'dias'}`;
+    let meses = (fim[0] - a1) * 12 + (fim[1] - m1) - (fim[2] < d1 ? 1 : 0);
+    const anos = Math.floor(meses / 12); meses %= 12;
+    const t = [anos ? `${anos} ${anos === 1 ? 'ano' : 'anos'}` : '', meses ? `${meses} ${meses === 1 ? 'mês' : 'meses'}` : ''].filter(Boolean);
+    return t.join(' e ');
+  }
+  let papasMontados = false;
+  function montarListaPapas() {
+    const atual = PAPAS.length;
+    let html = '', sec = 0;
+    PAPAS.forEach((p, i) => {
+      const s = seculoPapa(p);
+      if (s !== sec) { html += `${sec ? '</ul></section>' : ''}<section class="ora-cat papas-sec" aria-labelledby="papas-sec-${s}"><h2 id="papas-sec-${s}">Século ${ROMANOS_SEC[s - 1]}</h2><ul>`; sec = s; }
+      html += `<li data-busca="${escHtml(semAcento(`${i + 1} ${p[0]} ${p[1]} ${anosPapa(p)}`))}"><a href="#/papas/${i + 1}"><span class="papa-n">${i + 1}</span>`
+        + `<span class="papa-nome"><strong>${escHtml(p[0])}</strong><small>${escHtml(anosPapa(p))}${i + 1 === atual ? ' · papa atual' : ''}</small></span>${SETA_ORACAO}</a></li>`;
+    });
+    const p = PAPAS[atual - 1];
+    $('#ora-papas').innerHTML = '<a class="ora-voltar" href="#/">← Início</a><h1>Papas da Igreja</h1>'
+      + `<p class="ora-desc">A sucessão dos ${atual} papas, de São Pedro a ${escHtml(p[0])}, com a data em que cada um foi eleito e um pouco da sua história.</p>`
+      + `<a class="papa-atual" href="#/papas/${atual}"><span class="sobrelinha">Papa atual · ${atual}º</span><strong>${escHtml(p[0])}</strong><span>Eleito em ${escHtml(dataPapa(p[2]))}</span></a>`
+      + '<label class="so-leitor" for="papas-filtro">Buscar papa</label><input id="papas-filtro" class="ora-filtro papas-filtro" type="search" placeholder="Buscar por nome, número ou ano" autocomplete="off">'
+      + `<div id="papas-lista">${html}</ul></section></div><p id="papas-nada" class="aviso" hidden>Nenhum papa encontrado.</p>`
+      + '<p class="papas-nota">Lista oficial do Anuário Pontifício. Para os primeiros séculos, as datas são aproximadas, conforme a tradição.</p>';
+    $('#papas-filtro').addEventListener('input', (e) => {
+      const f = semAcento(e.target.value.trim());
+      let algum = false;
+      document.querySelectorAll('#papas-lista section').forEach((secao) => {
+        let vis = 0;
+        secao.querySelectorAll('li').forEach((li) => { const ok = !f || li.dataset.busca.includes(f); li.hidden = !ok; if (ok) vis++; });
+        secao.hidden = !vis; if (vis) algum = true;
+      });
+      $('#papas-nada').hidden = algum;
+      $('.papa-atual').hidden = !!f;
+    });
+    papasMontados = true;
+  }
+  function mostrarPapas(pedido) {
+    if (!PAPAS.length) { mostrarInicio(); return; }
+    pararAudio();
+    limparSelecao();
+    alternarTela('oracoes');
+    painelOracoes('ora-papas');
+    $('#titulo-tela').textContent = 'Papas';
+    $('#menu-oracoes').removeAttribute('aria-current');
+    const n = Number(pedido);
+    const p = n >= 1 && n <= PAPAS.length ? PAPAS[n - 1] : null;
+    if (!p) {
+      if (!papasMontados || !$('#papas-lista')) montarListaPapas();
+      document.title = 'Papas da Igreja';
+      window.scrollTo(0, 0);
+      if (!primeira) { $('#anuncio').textContent = 'Papas da Igreja'; $('#oracoes').focus({ preventScroll: true }); }
+      primeira = false;
+      return;
+    }
+    papasMontados = false; // o painel passa a mostrar um papa; a lista é refeita ao voltar
+    const atual = n === PAPAS.length, dur = duracaoPapa(p);
+    const fim = !p[3] ? 'até hoje' : dataPapa(p[3]);
+    const dados = [[n === 1 ? 'Chamado por Jesus' : 'Eleito em', dataPapa(p[2])], ['Pontificado', dataPapa(p[2]) === fim ? fim : `${dataPapa(p[2])} – ${fim}`], dur ? ['Duração', dur] : null, ['Origem', p[1]]].filter(Boolean);
+    $('#ora-papas').innerHTML = '<a class="ora-voltar" href="#/papas">← Todos os papas</a>'
+      + `<div class="via-cartao"><p class="sobrelinha">${n}º papa · Século ${ROMANOS_SEC[seculoPapa(p) - 1]}${atual ? ' · papa atual' : ''}</p>`
+      + `<h1>${escHtml(p[0])}</h1><dl class="papa-dados">${dados.map(([r, v]) => `<div><dt>${r}</dt><dd>${escHtml(v)}</dd></div>`).join('')}</dl>`
+      + `<p class="ora-acoes">${botaoOuvir('#ora-papas .via-cartao', p[0])}</p><div class="ora-texto">${htmlOracao(`# História\n\n${p[4]}`)}</div></div>`
+      + `<nav class="terco-acoes via-acoes" aria-label="Outros papas">${n > 1 ? `<a class="btn-secundario" href="#/papas/${n - 1}" aria-label="Papa anterior">← ${n - 1}º</a>` : ''}`
+      + `${n < PAPAS.length ? `<a class="btn-primario" href="#/papas/${n + 1}" aria-label="Próximo papa">${n + 1}º →</a>` : '<a class="btn-primario" href="#/papas">Todos os papas</a>'}</nav>`;
+    document.title = `${p[0]} — Papas da Igreja`;
+    window.scrollTo(0, 0);
+    if (!primeira) { $('#anuncio').textContent = `${n}º papa: ${p[0]}`; $('#oracoes').focus({ preventScroll: true }); }
+    primeira = false;
+  }
+
   // ---------- Santo do dia ----------
   const SANTOS = window.SANTOS || {}; // 'MM-DD' → [nome, quem foi, biografia, oração]
   const chaveSanto = (d) => `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -1058,6 +1142,8 @@
     if (!/^#\/lectio(\/|$)/.test(location.hash)) pararSilencio();
     if (location.hash === '#/liturgia') { mostrarLiturgia(); return; }
     if (location.hash === '#/terco') { mostrarTerco(); return; }
+    const pap = /^#\/papas(?:\/(\d{1,3}))?$/.exec(location.hash);
+    if (pap) { mostrarPapas(pap[1]); return; }
     const sto = /^#\/santo(?:\/(\d{2}-\d{2}))?$/.exec(location.hash);
     if (sto) { mostrarSanto(sto[1]); return; }
     const exa = /^#\/exame(?:\/(\d{1,2}))?$/.exec(location.hash);
