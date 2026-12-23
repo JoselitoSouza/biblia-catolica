@@ -234,7 +234,7 @@
       $('#lit-corpo').innerHTML = '<p class="aviso" role="alert">Não foi possível carregar a liturgia desta data. Verifique a internet ou escolha outra data.</p><p class="aviso"><button type="button" id="lit-tentar" class="btn-secundario">Tentar de novo</button></p>';
     }
   }
-  function mostrarLiturgia() {
+  function mostrarLiturgia(iso) {
     pararAudio();
     limparSelecao();
     alternarTela('liturgia');
@@ -242,7 +242,7 @@
     window.scrollTo(0, 0);
     if (!primeira) { $('#anuncio').textContent = 'Liturgia Diária'; $('#liturgia').focus({ preventScroll: true }); }
     primeira = false;
-    carregarLiturgia(dataIso(new Date())); // ao entrar, sempre a liturgia de hoje
+    carregarLiturgia(iso || dataIso(new Date())); // ao entrar, a liturgia de hoje (ou a data pedida no endereço)
   }
   $('#lit-corpo').addEventListener('click', (e) => { if (e.target.closest('#lit-tentar')) carregarLiturgia($('#lit-campo-data').value); });
   $('#lit-campo-data').addEventListener('change', (e) => { if (e.target.value) carregarLiturgia(e.target.value); });
@@ -285,7 +285,7 @@
     }).join('');
   }
   // Mostra um dos painéis da tela Orações: a lista, uma oração, o terço interativo ou as novenas.
-  const painelOracoes = (qual) => ['ora-indice', 'ora-leitura', 'ora-terco', 'ora-novenas', 'ora-via', 'ora-lectio', 'ora-exame', 'ora-santo', 'ora-papas'].forEach((id) => { $('#' + id).hidden = id !== qual; });
+  const painelOracoes = (qual) => ['ora-indice', 'ora-leitura', 'ora-terco', 'ora-novenas', 'ora-via', 'ora-lectio', 'ora-exame', 'ora-santo', 'ora-papas', 'ora-calendario'].forEach((id) => { $('#' + id).hidden = id !== qual; });
   const ICONE_SOM = '<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 010 6M18 6.500a7.500 7.500 0 010 11"/></svg>';
   // Botão que lê em voz alta o bloco indicado (seletor CSS); some se o navegador não tem voz.
   const botaoOuvir = (alvo, rotulo) => (window.speechSynthesis
@@ -991,6 +991,197 @@
     if (e.key === 'ArrowLeft') { e.preventDefault(); irNoticia(-1); } else if (e.key === 'ArrowRight') { e.preventDefault(); irNoticia(1); }
   });
 
+  // ---------- Calendário litúrgico ----------
+  // Calculado no aparelho, pelas normas do calendário romano com as adaptações da CNBB para o Brasil
+  // (Epifania, Ascensão, São Pedro e São Paulo, Assunção e Todos os Santos no domingo).
+  const novaData = (a, m, d) => new Date(a, m - 1, d);
+  const somarDias = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+  const diasEntre = (a, b) => Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 864e5);
+  const domingoAntes = (d) => somarDias(d, -d.getDay()); // o próprio dia, se for domingo
+  const domingoDepois = (d) => somarDias(d, (7 - d.getDay()) % 7); // o próprio dia, se for domingo
+  const DIAS_SEMANA = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
+  const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  const COR_FEM = { roxo: 'roxa', verde: 'verde', branco: 'branca', vermelho: 'vermelha', rosa: 'rosa (ou roxa)', preto: 'roxa ou preta' }; // “cor roxa”
+  const NOME_COR = { roxo: 'Roxo', verde: 'Verde', branco: 'Branco', vermelho: 'Vermelho', rosa: 'Rosa (ou roxo)', preto: 'Roxo ou preto' };
+  function pascoa(a) { // algoritmo de Meeus/Jones/Butcher (calendário gregoriano)
+    const x = a % 19, b = Math.floor(a / 100), c = a % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+    const h = (19 * x + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((x + 11 * h + 22 * l) / 451);
+    const n = h + l - 7 * m + 114;
+    return novaData(a, Math.floor(n / 31), (n % 31) + 1);
+  }
+  const primeiroAdvento = (a) => somarDias(domingoAntes(novaData(a, 12, 24)), -21);
+  function epifaniaBatismo(a) { // no Brasil, a Epifania é no domingo entre 2 e 8 de janeiro
+    const epi = domingoDepois(novaData(a, 1, 2));
+    return { epi, bat: epi.getDate() >= 7 ? somarDias(epi, 1) : somarDias(epi, 7) };
+  }
+  // Prioridade (menor vence): 1 Tríduo, Natal, Páscoa e dias equivalentes; 2 solenidade; 3 festa do Senhor; 4 festa; 5 memória.
+  const GRAU = { 1: 'Solenidade', 2: 'Solenidade', 3: 'Festa', 4: 'Festa', 5: 'Memória' };
+  const FIXAS = [
+    ['01-01', 'Santa Maria, Mãe de Deus', 2, 'branco', true], ['01-25', 'Conversão de São Paulo', 4, 'branco'], ['02-02', 'Apresentação do Senhor', 3, 'branco'],
+    ['02-22', 'Cátedra de São Pedro', 4, 'branco'], ['04-25', 'São Marcos, evangelista', 4, 'vermelho'], ['05-03', 'São Filipe e São Tiago, apóstolos', 4, 'vermelho'],
+    ['05-14', 'São Matias, apóstolo', 4, 'vermelho'], ['05-31', 'Visitação de Nossa Senhora', 4, 'branco'], ['06-24', 'Natividade de São João Batista', 2, 'branco'],
+    ['07-03', 'São Tomé, apóstolo', 4, 'vermelho'], ['07-22', 'Santa Maria Madalena', 4, 'branco'], ['07-25', 'São Tiago, apóstolo', 4, 'vermelho'],
+    ['08-06', 'Transfiguração do Senhor', 3, 'branco'], ['08-10', 'São Lourenço, diácono e mártir', 4, 'vermelho'], ['08-24', 'São Bartolomeu, apóstolo', 4, 'vermelho'],
+    ['09-08', 'Natividade de Nossa Senhora', 4, 'branco'], ['09-14', 'Exaltação da Santa Cruz', 3, 'vermelho'], ['09-21', 'São Mateus, apóstolo e evangelista', 4, 'vermelho'],
+    ['09-29', 'Santos Arcanjos Miguel, Gabriel e Rafael', 4, 'branco'], ['10-12', 'Nossa Senhora da Conceição Aparecida, Padroeira do Brasil', 2, 'branco'],
+    ['10-18', 'São Lucas, evangelista', 4, 'vermelho'], ['10-28', 'São Simão e São Judas Tadeu, apóstolos', 4, 'vermelho'],
+    ['11-02', 'Comemoração de Todos os Fiéis Defuntos', 2, 'preto'], ['11-09', 'Dedicação da Basílica do Latrão', 3, 'branco'], ['11-30', 'Santo André, apóstolo', 4, 'vermelho'],
+    ['12-12', 'Nossa Senhora de Guadalupe, Padroeira da América Latina', 4, 'branco'], ['12-25', 'Natal do Senhor', 1, 'branco', true],
+    ['12-26', 'Santo Estêvão, primeiro mártir', 4, 'vermelho'], ['12-27', 'São João, apóstolo e evangelista', 4, 'branco'], ['12-28', 'Santos Inocentes, mártires', 4, 'vermelho'],
+  ];
+  const anosCalendario = {};
+  function celebracoesDoAno(a) {
+    if (anosCalendario[a]) return anosCalendario[a];
+    const mapa = {};
+    const por = (d, nome, prio, cor, extra) => { const k = dataIso(d); (mapa[k] = mapa[k] || []).push({ nome, prio, cor, ...extra }); };
+    const E = pascoa(a), ramos = somarDias(E, -7), adv = primeiroAdvento(a), { epi, bat } = epifaniaBatismo(a);
+    const naSemanaSanta = (d) => d >= ramos && d <= somarDias(E, 7); // de Ramos ao 2º Domingo da Páscoa
+    FIXAS.forEach(([md, nome, prio, cor, preceito]) => { const [m, d] = md.split('-').map(Number); por(novaData(a, m, d), nome, prio, cor, { preceito: !!preceito }); });
+    // Solenidades com regras de transferência
+    let jose = novaData(a, 3, 19);
+    if (jose >= ramos && jose <= E) jose = somarDias(ramos, -1); else if (jose.getDay() === 0) jose = somarDias(jose, 1);
+    por(jose, 'São José, esposo da Virgem Maria', 2, 'branco');
+    let anunc = novaData(a, 3, 25);
+    if (naSemanaSanta(anunc)) anunc = somarDias(E, 8); else if (anunc.getDay() === 0) anunc = somarDias(anunc, 1);
+    por(anunc, 'Anunciação do Senhor', 2, 'branco');
+    const imac = novaData(a, 12, 8), imacDom = imac.getDay() === 0; // domingo do Advento: passa para segunda
+    por(imacDom ? somarDias(imac, 1) : imac, 'Imaculada Conceição de Nossa Senhora', 2, 'branco', { preceito: !imacDom });
+    por(domingoDepois(novaData(a, 6, 29)), 'São Pedro e São Paulo, apóstolos', 2, 'vermelho');
+    por(domingoDepois(novaData(a, 8, 15)), 'Assunção de Nossa Senhora', 2, 'branco');
+    const nov1 = novaData(a, 11, 1);
+    por(nov1.getDay() === 6 ? nov1 : domingoDepois(nov1), 'Todos os Santos', 2, 'branco'); // se 1º/11 é sábado, o domingo é de Finados
+    // Tempo do Natal e Tempo Comum
+    por(epi, 'Epifania do Senhor', 1, 'branco');
+    por(bat, 'Batismo do Senhor', 3, 'branco');
+    const sf = domingoDepois(novaData(a, 12, 26));
+    por(sf.getMonth() === 11 ? sf : novaData(a, 12, 30), 'Sagrada Família de Jesus, Maria e José', 3, 'branco');
+    por(somarDias(adv, -7), 'Nosso Senhor Jesus Cristo, Rei do Universo', 2, 'branco');
+    // Quaresma, Tríduo e Páscoa
+    por(somarDias(E, -46), 'Quarta-feira de Cinzas', 1, 'roxo', { grau: '', jejum: 'Jejum e abstinência' });
+    por(ramos, 'Domingo de Ramos e da Paixão do Senhor', 1, 'vermelho', { grau: '' });
+    por(somarDias(E, -3), 'Quinta-feira Santa · Missa da Ceia do Senhor', 1, 'branco', { grau: 'Tríduo Pascal' });
+    por(somarDias(E, -2), 'Sexta-feira da Paixão do Senhor', 1, 'vermelho', { grau: 'Tríduo Pascal', jejum: 'Jejum e abstinência' });
+    por(somarDias(E, -1), 'Sábado Santo · à noite, Vigília Pascal', 1, 'branco', { grau: 'Tríduo Pascal' });
+    por(E, 'Domingo da Páscoa da Ressurreição do Senhor', 1, 'branco');
+    por(somarDias(E, 7), '2º Domingo da Páscoa ou da Divina Misericórdia', 1, 'branco', { grau: '' });
+    por(somarDias(E, 42), 'Ascensão do Senhor', 1, 'branco');
+    por(somarDias(E, 49), 'Pentecostes', 1, 'vermelho');
+    por(somarDias(E, 50), 'Bem-aventurada Virgem Maria, Mãe da Igreja', 5, 'branco');
+    por(somarDias(E, 56), 'Santíssima Trindade', 2, 'branco');
+    const corpus = somarDias(E, 60), coracao = somarDias(E, 68);
+    por(corpus, 'Santíssimo Corpo e Sangue de Cristo', 2, 'branco', { preceito: true });
+    por(coracao, 'Sagrado Coração de Jesus', 2, 'branco');
+    por(somarDias(E, 69), 'Imaculado Coração de Maria', 5, 'branco');
+    // Natividade de São João Batista: cede o dia ao Corpo de Cristo ou ao Sagrado Coração
+    const joao = mapa[`${a}-06-24`].find((c) => c.nome.startsWith('Natividade de São João'));
+    if (dataIso(corpus) === `${a}-06-24` || dataIso(coracao) === `${a}-06-24`) {
+      mapa[`${a}-06-24`] = mapa[`${a}-06-24`].filter((c) => c !== joao);
+      por(dataIso(corpus) === `${a}-06-24` ? novaData(a, 6, 25) : novaData(a, 6, 23), joao.nome, 2, 'branco');
+    }
+    return (anosCalendario[a] = { mapa, E, ramos, adv, epi, bat });
+  }
+  function diaLiturgico(d) {
+    const a = d.getFullYear(), ano = celebracoesDoAno(a), { E, ramos, adv, epi, bat } = ano;
+    const cinzas = somarDias(E, -46), pent = somarDias(E, 49), dom = d.getDay() === 0, ds = DIAS_SEMANA[d.getDay()];
+    let tempo, cor, nome, prio = 9;
+    if (d >= novaData(a, 12, 25) || d <= bat) {
+      tempo = 'Tempo do Natal'; cor = 'branco';
+      if (d.getMonth() === 11) nome = `${d.getDate()} de dezembro · Oitava do Natal`;
+      else nome = d < epi ? `${d.getDate()} de janeiro · Tempo do Natal` : `${ds} depois da Epifania`;
+      if (dom) prio = 3.5;
+    } else if (d >= adv) {
+      const s = Math.floor(diasEntre(adv, d) / 7) + 1;
+      tempo = 'Tempo do Advento'; cor = dom && s === 3 ? 'rosa' : 'roxo';
+      nome = dom ? `${s}º Domingo do Advento` : `${ds} da ${s}ª Semana do Advento`;
+      if (dom) prio = 1.5;
+    } else if (d < cinzas || d > pent) {
+      tempo = 'Tempo Comum'; cor = 'verde';
+      const s = d < cinzas ? Math.floor(diasEntre(domingoAntes(bat), d) / 7) + 1 : 34 - Math.floor(diasEntre(domingoAntes(d), somarDias(adv, -7)) / 7);
+      nome = dom ? `${s}º Domingo do Tempo Comum` : `${ds} da ${s}ª Semana do Tempo Comum`;
+      if (dom) prio = 3.5;
+    } else if (d < somarDias(E, -3)) {
+      tempo = 'Tempo da Quaresma'; cor = 'roxo';
+      const s = Math.floor(diasEntre(somarDias(cinzas, 4), d) / 7) + 1;
+      if (d < somarDias(cinzas, 4)) nome = `${ds} depois das Cinzas`;
+      else if (d >= ramos) { nome = `${ds} Santa`; prio = 1.6; } else nome = dom ? `${s}º Domingo da Quaresma` : `${ds} da ${s}ª Semana da Quaresma`;
+      if (dom) { prio = 1.5; if (s === 4) cor = 'rosa'; }
+    } else if (d < E) {
+      tempo = 'Tríduo Pascal'; cor = 'roxo'; nome = ds; prio = 1.1;
+    } else {
+      tempo = 'Tempo da Páscoa'; cor = 'branco';
+      const s = Math.floor(diasEntre(E, d) / 7) + 1;
+      if (s === 1) { nome = `${ds} da Oitava da Páscoa`; prio = 1.6; } else nome = dom ? `${s}º Domingo da Páscoa` : `${ds} da ${s}ª Semana da Páscoa`;
+      if (dom) prio = 1.5;
+    }
+    const cand = (ano.mapa[dataIso(d)] || []).filter((c) => c.prio < prio).sort((x, y) => x.prio - y.prio)[0];
+    const r = { data: d, iso: dataIso(d), tempo, cor, nome, grau: dom ? 'Domingo' : '', preceito: dom, jejum: '' };
+    if (cand) { r.nome = cand.nome; r.cor = cand.cor; r.grau = cand.grau ?? GRAU[cand.prio]; r.preceito = dom || !!cand.preceito; r.jejum = cand.jejum || ''; r.destaque = cand.prio <= 4; }
+    if (tempo === 'Tempo da Quaresma' && d.getDay() === 5 && !r.jejum && r.grau !== 'Solenidade') r.jejum = 'Abstinência de carne';
+    const inicio = d >= adv ? a : a - 1; // o ano litúrgico começa no 1º Domingo do Advento
+    r.ciclo = `Ano ${['C', 'A', 'B'][(inicio + 1) % 3]} (domingos) · Ano ${(inicio + 1) % 2 ? 'I' : 'II'} (dias de semana)`;
+    return r;
+  }
+  const amostraCor = (cor) => `<span class="cal-cor cal-cor-${cor}" aria-hidden="true"></span>`;
+  function cartaoDia(r, hoje) {
+    const marcas = [r.grau && r.grau !== 'Domingo' ? r.grau : '', r.preceito ? 'Dia de preceito' : '', r.jejum].filter(Boolean);
+    return `<div class="cal-dia cal-fundo-${r.cor}"><p class="sobrelinha">${DIAS_SEMANA[r.data.getDay()]}, ${dataBr(r.data)}${hoje ? ' · hoje' : ''}</p>`
+      + `<h2>${escHtml(r.nome)}</h2><dl class="papa-dados cal-dados"><div><dt>Tempo</dt><dd>${r.tempo}</dd></div><div><dt>Cor litúrgica</dt><dd>${amostraCor(r.cor)}${NOME_COR[r.cor]}</dd></div></dl>`
+      + (marcas.length ? `<p class="cal-marcas">${marcas.map((m) => `<span>${m}</span>`).join('')}</p>` : '')
+      + `<p class="cal-ciclo">${r.ciclo}</p><a class="btn-secundario cal-ler" href="#/liturgia/${r.iso}">Ler a liturgia deste dia →</a></div>`;
+  }
+  let calSelecionado = null;
+  function mostrarCalendario(pedido) {
+    pararAudio();
+    limparSelecao();
+    alternarTela('oracoes');
+    painelOracoes('ora-calendario');
+    $('#titulo-tela').textContent = 'Calendário litúrgico';
+    $('#menu-oracoes').removeAttribute('aria-current');
+    const hoje = new Date(), hojeIso = dataIso(hoje);
+    const m = /^(\d{4})-(\d{2})$/.exec(pedido || '');
+    const ano = m && Number(m[1]) >= 1900 && Number(m[1]) <= 2200 ? Number(m[1]) : hoje.getFullYear();
+    const mes = m && Number(m[2]) >= 1 && Number(m[2]) <= 12 ? Number(m[2]) : (m ? 1 : hoje.getMonth() + 1);
+    const chaveMes = (a, mm) => `${a}-${String(mm).padStart(2, '0')}`;
+    const ant = mes === 1 ? chaveMes(ano - 1, 12) : chaveMes(ano, mes - 1), prox = mes === 12 ? chaveMes(ano + 1, 1) : chaveMes(ano, mes + 1);
+    const total = new Date(ano, mes, 0).getDate(), dias = [];
+    for (let i = 1; i <= total; i++) dias.push(diaLiturgico(novaData(ano, mes, i)));
+    if (!calSelecionado || calSelecionado.slice(0, 7) !== chaveMes(ano, mes)) calSelecionado = hojeIso.slice(0, 7) === chaveMes(ano, mes) ? hojeIso : dias[0].iso;
+    let grade = '<div class="cal-grade" role="group" aria-label="Dias do mês">' + ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((x, i) => `<span class="cal-sem" aria-hidden="true" title="${DIAS_SEMANA[i]}">${x}</span>`).join('');
+    grade += '<span></span>'.repeat(dias[0].data.getDay());
+    grade += dias.map((r) => `<button type="button" class="cal-cel${r.iso === hojeIso ? ' hoje' : ''}${r.destaque ? ' festa' : ''}" data-dia="${r.iso}" aria-pressed="${r.iso === calSelecionado}"`
+      + ` aria-label="${r.data.getDate()} de ${MESES[mes - 1]}, ${escHtml(r.nome)}, cor ${COR_FEM[r.cor]}${r.preceito ? ', dia de preceito' : ''}">`
+      + `<span class="cal-num">${r.data.getDate()}</span><span class="cal-barra cal-cor-${r.cor}"></span>${r.preceito && r.data.getDay() !== 0 ? '<span class="cal-p" aria-hidden="true">P</span>' : ''}</button>`).join('') + '</div>';
+    const doMes = dias.filter((r) => r.destaque || (r.preceito && r.data.getDay() !== 0) || r.jejum === 'Jejum e abstinência');
+    const preceitos = [];
+    for (let d = novaData(ano, 1, 1); d.getFullYear() === ano; d = somarDias(d, 1)) { if (d.getDay() !== 0) { const r = diaLiturgico(d); if (r.preceito) preceitos.push(r); } }
+    const linha = (r) => `<li><a href="#/calendario/${r.iso.slice(0, 7)}" data-dia="${r.iso}">${amostraCor(r.cor)}<span class="papa-nome"><strong>${escHtml(r.nome)}</strong>`
+      + `<small>${DIAS_SEMANA[r.data.getDay()]}, ${dataBr(r.data)}${r.grau && r.grau !== 'Domingo' ? ' · ' + r.grau : ''}${r.jejum ? ' · ' + r.jejum : ''}</small></span></a></li>`;
+    $('#ora-calendario').innerHTML = '<a class="ora-voltar" href="#/">← Início</a><h1>Calendário litúrgico</h1>'
+      + `<div id="cal-detalhe" aria-live="polite">${cartaoDia(diaLiturgico(new Date(`${calSelecionado}T12:00:00`)), calSelecionado === hojeIso)}</div>`
+      + `<nav class="cal-mes" aria-label="Meses"><a class="btn-secundario" href="#/calendario/${ant}" aria-label="Mês anterior">←</a><h2>${MESES[mes - 1][0].toUpperCase() + MESES[mes - 1].slice(1)} de ${ano}</h2><a class="btn-secundario" href="#/calendario/${prox}" aria-label="Próximo mês">→</a></nav>`
+      + grade
+      + `<p class="cal-legenda">${['roxo', 'verde', 'branco', 'vermelho', 'rosa'].map((c) => `<span>${amostraCor(c)}${NOME_COR[c].replace(' (ou roxo)', '')}</span>`).join('')}<span><b class="cal-p-leg">P</b> Dia de preceito</span><span><b class="cal-festa-leg"></b> Solenidade ou festa</span></p>`
+      + (hojeIso.slice(0, 7) !== chaveMes(ano, mes) ? `<p class="santo-hoje"><a href="#/calendario">Voltar para hoje</a></p>` : '')
+      + `<section class="ora-cat cal-lista"><h2>Solenidades e festas do mês</h2>${doMes.length ? `<ul>${doMes.map(linha).join('')}</ul>` : '<p class="ora-desc">Nenhuma neste mês.</p>'}</section>`
+      + `<section class="ora-cat cal-lista"><h2>Dias de preceito em ${ano}</h2><p class="ora-desc">Além de todos os domingos, são dias de preceito no Brasil, com obrigação de participar da Missa:</p><ul>${preceitos.map(linha).join('')}</ul></section>`
+      + '<p class="papas-nota">Calendário calculado no aparelho, segundo as normas litúrgicas e as adaptações da CNBB para o Brasil. As memórias dos santos aparecem no Santo do dia. Em caso de dúvida, siga o calendário da sua diocese.</p>';
+    document.title = `Calendário litúrgico — ${MESES[mes - 1]} de ${ano}`;
+    window.scrollTo(0, 0);
+    if (!primeira) { $('#anuncio').textContent = `Calendário litúrgico, ${MESES[mes - 1]} de ${ano}`; $('#oracoes').focus({ preventScroll: true }); }
+    primeira = false;
+  }
+  $('#ora-calendario').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-dia]');
+    if (!b) return;
+    const iso = b.dataset.dia;
+    if (b.tagName === 'A' && iso.slice(0, 7) !== calSelecionado?.slice(0, 7)) { calSelecionado = iso; return; } // muda de mês pelo link
+    e.preventDefault();
+    calSelecionado = iso;
+    document.querySelectorAll('#ora-calendario .cal-cel').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.dia === iso)));
+    $('#cal-detalhe').innerHTML = cartaoDia(diaLiturgico(new Date(`${iso}T12:00:00`)), iso === dataIso(new Date()));
+    if (b.tagName === 'A') $('#cal-detalhe').scrollIntoView({ block: 'nearest' });
+  });
+
   // ---------- Papas da Igreja ----------
   const PAPAS = window.PAPAS || []; // [nome, origem, início, fim, história]; posição + 1 = número do papa
   const ROMANOS_SEC = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI'];
@@ -1117,6 +1308,8 @@
     $('#saudacao').textContent = h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
     $('#inicio-data').textContent = agora.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
     const santoHoje = SANTOS[chaveSanto(agora)];
+    const litHoje = diaLiturgico(agora);
+    $('#cartao-cal-sub').textContent = `${litHoje.tempo} · cor ${COR_FEM[litHoje.cor]}`;
     $('#santo-banner').hidden = !santoHoje;
     if (santoHoje) {
       $('#santo-banner-data').textContent = dataBr(agora);
@@ -1140,7 +1333,10 @@
   async function mostrar() {
     if (!/^#\/(terco|via-sacra|lectio)(\/|$)/.test(location.hash)) soltarTela();
     if (!/^#\/lectio(\/|$)/.test(location.hash)) pararSilencio();
-    if (location.hash === '#/liturgia') { mostrarLiturgia(); return; }
+    const lit = /^#\/liturgia(?:\/(\d{4}-\d{2}-\d{2}))?$/.exec(location.hash);
+    if (lit) { mostrarLiturgia(lit[1]); return; }
+    const cal = /^#\/calendario(?:\/(\d{4}-\d{2}))?$/.exec(location.hash);
+    if (cal) { mostrarCalendario(cal[1]); return; }
     if (location.hash === '#/terco') { mostrarTerco(); return; }
     const pap = /^#\/papas(?:\/(\d{1,3}))?$/.exec(location.hash);
     if (pap) { mostrarPapas(pap[1]); return; }

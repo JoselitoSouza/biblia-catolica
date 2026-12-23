@@ -754,3 +754,40 @@ a.btn-secundario { color: var(--texto); }
 .papa-dados div { min-width: 0; }
 .papa-dados dt { color: var(--suave); font-size: .82rem; }
 .papa-dados dd { margin: 0; font-weight: 600; }
+/* ---------- Calendário litúrgico ---------- */
+.lit-topo { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .3rem 1rem; }
+.lit-cal-link { color: var(--acento); font-size: .92rem; font-weight: 600; text-decoration: none; }
+.lit-cal-link:hover { text-decoration: underline; }
+.calendario h1 { margin: .4rem 0 .8rem; }
+.cal-cor { display: inline-block; flex: none; width: .95rem; height: .95rem; margin-right: .4rem; vertical-align: -.12em; border-radius: 50%; border: 1px solid rgba(0, 0, 0, .18); }
+.cal-cor-roxo { background: #6b3fa0; } .cal-cor-verde { background: #2e7d32; } .cal-cor-branco { background: #f6f1e4; }
+.cal-cor-vermelho { background: #c62828; } .cal-cor-rosa { background: #e991b0; } .cal-cor-preto { background: linear-gradient(135deg, #6b3fa0 50%, #1a1a1a 50%); }
+.cal-dia { position: relative; padding: 1rem 1.1rem 1.1rem; background: var(--painel); border: 1px solid var(--borda); border-left: 7px solid var(--cal-faixa, var(--borda)); border-radius: var(--r-g); box-shadow: var(--sombra); }
+.cal-fundo-roxo { --cal-faixa: #6b3fa0; } .cal-fundo-verde { --cal-faixa: #2e7d32; } .cal-fundo-branco { --cal-faixa: #e2d6b5; }
+.cal-fundo-vermelho { --cal-faixa: #c62828; } .cal-fundo-rosa { --cal-faixa: #e991b0; } .cal-fundo-preto { --cal-faixa: #1a1a1a; }
+.cal-dia .sobrelinha { margin-bottom: .2rem; }
+.cal-dia h2 { margin: 0 0 .6rem; font-family: var(--titulo); font-size: 1.35rem; font-weight: 600; line-height: 1.25; color: var(--texto); }
+.cal-dados { margin-bottom: .6rem; }
+.cal-marcas { display: flex; flex-wrap: wrap; gap: .35rem; margin: 0 0 .6rem; }
+.cal-marcas span { padding: .2rem .65rem; border-radius: 999px; background: var(--acento-suave); color: var(--acento); font-size: .8rem; font-weight: 700; }
+.cal-ciclo { margin: 0 0 .8rem; color: var(--suave); font-size: .85rem; }
+.cal-ler { display: inline-flex; text-decoration: none; }
+.cal-mes { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin: 1.3rem 0 .6rem; }
+.cal-mes h2 { margin: 0; font-family: var(--titulo); font-size: 1.25rem; font-weight: 600; color: var(--texto); }
+.cal-mes a { min-width: 44px; justify-content: center; text-decoration: none; }
+.cal-grade { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal-sem { padding: .2rem 0; text-align: center; color: var(--suave); font-size: .75rem; font-weight: 700; }
+.cal-cel { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; min-height: 48px; padding: 6px 2px 5px; background: var(--painel); color: var(--texto); border: 1px solid var(--borda); border-radius: 10px; font: inherit; cursor: pointer; }
+.cal-cel:hover { border-color: var(--acento); }
+.cal-cel[aria-pressed="true"] { border: 2px solid var(--acento); background: var(--acento-suave); }
+.cal-cel.hoje .cal-num { background: var(--acento); color: #fff; }
+.cal-cel.festa .cal-num { font-weight: 800; text-decoration: underline; text-decoration-color: var(--ouro); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.cal-num { display: grid; place-items: center; min-width: 1.7rem; height: 1.7rem; border-radius: 999px; font-size: .92rem; font-variant-numeric: tabular-nums; }
+.cal-barra { width: 70%; height: 5px; border-radius: 3px; border: 1px solid rgba(0, 0, 0, .12); }
+.cal-p, .cal-p-leg { position: absolute; top: 2px; right: 3px; color: var(--ouro); font-size: .62rem; font-weight: 800; }
+.cal-p-leg { position: static; margin-right: .3rem; font-size: .8rem; }
+.cal-festa-leg { display: inline-block; width: 1rem; height: 2px; margin-right: .35rem; vertical-align: middle; background: var(--ouro); }
+.cal-legenda { display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin: .7rem 0 0; color: var(--suave); font-size: .82rem; }
+.cal-legenda span { display: inline-flex; align-items: center; }
+.cal-lista a { gap: .2rem; }
+.ora-cat a .cal-cor { flex: none; }
