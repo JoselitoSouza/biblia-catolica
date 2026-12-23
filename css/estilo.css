@@ -975,3 +975,30 @@ a.btn-icone { color: inherit; text-decoration: none; }
 .vers-acoes #vers-ler { grid-column: 1 / -1; }
 @media (min-width: 560px) { .vers-acoes { grid-template-columns: 1fr 1fr 1fr; } .vers-acoes #vers-ler { grid-column: auto; } }
 .vers-acoes svg { flex: none; }
+/* ---------- Catecismo ---------- */
+.catecismo h1 { margin: .4rem 0 .3rem; }
+.cat-parte-desc { margin: .1rem 0 .5rem; color: var(--suave); font-size: .9rem; }
+.ora-cat a .cat-cic { display: block; margin-top: .1rem; color: var(--suave); font-size: .8rem; font-weight: 500; }
+.cat-nota { margin: 1.5rem 0 0; color: var(--suave); font-size: .85rem; line-height: 1.5; }
+.cat-tema { padding-bottom: 1.1rem; }
+.cat-tema h1 { font-size: clamp(1.6rem, 6vw, 2.1rem); margin: .2rem 0 .2rem; }
+.cat-cic-grande { margin: 0 0 .6rem; color: var(--ouro); font-weight: 700; font-size: .88rem; }
+.cat-abas { margin: .5rem 0 1rem; }
+.cat-resumo p { font-family: var(--fonte); font-size: calc(var(--tam, 1.1rem) * .95); line-height: 1.7; margin: 0 0 .9rem; }
+.cat-qa-topo { display: flex; justify-content: flex-end; margin: -.4rem 0 .3rem; }
+.cat-qa details { border: 1px solid var(--borda); border-radius: var(--r-m); background: var(--fundo); margin-bottom: .5rem; }
+.cat-qa summary { display: flex; gap: .7rem; align-items: baseline; padding: .8rem .9rem; cursor: pointer; font-weight: 600; line-height: 1.4; list-style: none; }
+.cat-qa summary::-webkit-details-marker { display: none; }
+.cat-qa summary::after { content: '+'; margin-left: auto; color: var(--acento); font-weight: 700; }
+.cat-qa details[open] summary::after { content: '−'; }
+.cat-qn { flex: none; min-width: 1.5rem; color: var(--ouro); font-variant-numeric: tabular-nums; }
+.cat-qa details p { margin: 0; padding: 0 .9rem .9rem 3.1rem; font-family: var(--fonte); line-height: 1.65; }
+.cat-rodape { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; }
+.cat-rodape a { text-decoration: none; }
+.cat-nav { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-top: 1rem; }
+.cat-nav a { display: grid; gap: .1rem; padding: .6rem .9rem; text-decoration: none; border-radius: var(--r-m); min-width: 0; }
+.cat-nav a:last-child { text-align: right; }
+.cat-nav small { color: var(--suave); font-size: .78rem; }
+.cat-nav a span { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: .9rem; }
+.anot-abas button span.cat-longo { color: inherit; font-weight: inherit; margin: 0; }
+@media (max-width: 420px) { .cat-longo { display: none; } }

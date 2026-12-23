@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#f6f2ec" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#121110" media="(prefers-color-scheme: dark)">
 <title>Bíblia Sagrada</title>
-<link rel="stylesheet" href="css/estilo.css?v=20261223f">
+<link rel="stylesheet" href="css/estilo.css?v=20261223g">
 </head>
 <body>
 <a class="pular" id="pular" href="#inicio">Pular para o conteúdo</a>
@@ -122,6 +122,11 @@
     <li><a href="#/planos" class="cartao">
       <span class="cartao-icone" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28"><path d="M5 4.500h11a3 3 0 013 3V20H8a3 3 0 01-3-3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 11l2 2 4-4.500" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
       <span class="cartao-texto"><strong>Planos de leitura</strong><span id="cartao-planos-sub">Bíblia em um ano e Evangelhos em 90 dias</span></span>
+      <svg class="cartao-seta" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a></li>
+    <li><a href="#/catecismo" class="cartao">
+      <span class="cartao-icone" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28"><path d="M4 5.500C6.500 4.300 9.500 4.300 12 6c2.500-1.700 5.500-1.700 8-.5V19c-2.500-1.200-5.500-1.200-8 .5-2.500-1.700-5.500-1.700-8-.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 6v13.500M8 8.500v3M6.500 10h3" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/></svg></span>
+      <span class="cartao-texto"><strong>Catecismo</strong><span>A fé da Igreja por tema, em resumo ou perguntas e respostas</span></span>
       <svg class="cartao-seta" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </a></li>
     <li><a href="#/liturgia" class="cartao">
@@ -240,6 +245,7 @@
   <section id="ora-calendario" class="via calendario" hidden></section>
   <section id="ora-planos" class="via planos" hidden></section>
   <section id="ora-anotacoes" class="via anotacoes" hidden></section>
+  <section id="ora-catecismo" class="via catecismo" hidden></section>
   <section id="ora-busca" class="busca" aria-labelledby="busca-h1" hidden>
     <a class="ora-voltar" href="#/biblia">← Bíblia</a>
     <h1 id="busca-h1">Buscar na Bíblia</h1>
@@ -554,6 +560,7 @@
 <script src="dados/santos.js"></script>
 <script src="dados/papas.js"></script>
 <script src="dados/planos.js?v=20261223"></script>
-<script src="js/app.js?v=20261223f"></script>
+<script src="dados/catecismo.js?v=20261223"></script>
+<script src="js/app.js?v=20261223g"></script>
 </body>
 </html>

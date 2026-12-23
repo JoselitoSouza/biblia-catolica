@@ -324,7 +324,7 @@
     }).join('');
   }
   // Mostra um dos painéis da tela Orações: a lista, uma oração, o terço interativo ou as novenas.
-  const painelOracoes = (qual) => ['ora-indice', 'ora-leitura', 'ora-terco', 'ora-novenas', 'ora-via', 'ora-lectio', 'ora-exame', 'ora-santo', 'ora-papas', 'ora-calendario', 'ora-busca', 'ora-planos', 'ora-anotacoes'].forEach((id) => { $('#' + id).hidden = id !== qual; });
+  const painelOracoes = (qual) => ['ora-indice', 'ora-leitura', 'ora-terco', 'ora-novenas', 'ora-via', 'ora-lectio', 'ora-exame', 'ora-santo', 'ora-papas', 'ora-calendario', 'ora-busca', 'ora-planos', 'ora-anotacoes', 'ora-catecismo'].forEach((id) => { $('#' + id).hidden = id !== qual; });
   const ICONE_SOM = '<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 010 6M18 6.500a7.500 7.500 0 010 11"/></svg>';
   // Botão que lê em voz alta o bloco indicado (seletor CSS); some se o navegador não tem voz.
   const botaoOuvir = (alvo, rotulo) => (window.speechSynthesis
@@ -1028,6 +1028,99 @@
   $('#not-prox').addEventListener('click', () => irNoticia(1));
   $('#not-faixa').addEventListener('keydown', (e) => {
     if (e.key === 'ArrowLeft') { e.preventDefault(); irNoticia(-1); } else if (e.key === 'ArrowRight') { e.preventDefault(); irNoticia(1); }
+  });
+
+  // ---------- Catecismo ----------
+  // Os temas vêm de dados/catecismo.js: resumos e perguntas e respostas escritos para o aplicativo,
+  // com os parágrafos do Catecismo da Igreja Católica e o link para o texto oficial.
+  const CATECISMO = window.CATECISMO || [];
+  const CAT_TEMAS = CATECISMO.flatMap((p, ip) => p.temas.map((t) => ({ ...t, parte: p.parte, ip })));
+  const CAT_OFICIAL = 'https://www.vatican.va/archive/cathechism_po/index_new/';
+  const catBusca = CAT_TEMAS.map((t) => semAcento([t.titulo, t.resumo, ...t.qa.flat()].join(' ')));
+  let catModo = ler('catModo', 'resumo') === 'qa' ? 'qa' : 'resumo';
+  const paragrafosCat = (txt) => txt.split('\n\n').map((p) => `<p>${escHtml(p)}</p>`).join('');
+  function listaTemasCat(filtro) {
+    const f = semAcento(filtro.trim());
+    if (!f) {
+      return CATECISMO.map((p, ip) => `<section class="ora-cat"><h2>${ip + 1}. ${escHtml(p.parte)}</h2><p class="cat-parte-desc">${escHtml(p.desc)}</p><ul>`
+        + p.temas.map((t) => `<li><a href="#/catecismo/${t.id}"><span>${escHtml(t.titulo)}<small class="cat-cic">§ ${escHtml(t.cic)}</small></span>${SETA_ORACAO}</a></li>`).join('')
+        + '</ul></section>').join('');
+    }
+    const termos = f.split(/\s+/).filter(Boolean);
+    const achados = CAT_TEMAS.filter((t, i) => termos.every((x) => catBusca[i].includes(x)));
+    const noTitulo = (t) => termos.every((x) => semAcento(t.titulo).includes(x));
+    achados.sort((a, b) => noTitulo(b) - noTitulo(a)); // os temas com a palavra no título vêm primeiro
+    if (!achados.length) return `<p class="aviso">Nenhum tema encontrado para “${escHtml(filtro.trim())}”.</p>`;
+    return `<section class="ora-cat"><h2>${achados.length} ${achados.length === 1 ? 'tema encontrado' : 'temas encontrados'}</h2><ul>`
+      + achados.map((t) => {
+        const q = t.qa.find(([p, r]) => termos.every((x) => semAcento(p + ' ' + r).includes(x)));
+        return `<li><a href="#/catecismo/${t.id}${q ? '?qa' : ''}"><span>${escHtml(t.titulo)}<small class="cat-cic">${q ? escHtml(q[0]) : escHtml(t.parte)}</small></span>${SETA_ORACAO}</a></li>`;
+      }).join('') + '</ul></section>';
+  }
+  function mostrarCatecismo(id, pedeQa) {
+    pararAudio();
+    limparSelecao();
+    alternarTela('oracoes');
+    painelOracoes('ora-catecismo');
+    $('#titulo-tela').textContent = 'Catecismo';
+    $('#menu-oracoes').removeAttribute('aria-current');
+    const el = $('#ora-catecismo');
+    const i = CAT_TEMAS.findIndex((t) => t.id === id);
+    if (i < 0) {
+      const filtroAntes = $('#cat-filtro') ? $('#cat-filtro').value : '';
+      el.innerHTML = '<a class="ora-voltar" href="#/">← Início</a><h1>Catecismo</h1>'
+        + `<p class="ora-desc">A fé da Igreja em ${CAT_TEMAS.length} temas, nas quatro partes do Catecismo da Igreja Católica. Cada tema tem um resumo e perguntas e respostas, com os números dos parágrafos para consultar o texto oficial.</p>`
+        + '<label class="so-leitor" for="cat-filtro">Buscar no Catecismo</label><input id="cat-filtro" class="ora-filtro" type="search" placeholder="Buscar tema ou palavra…" autocomplete="off">'
+        + `<div id="cat-lista">${listaTemasCat(filtroAntes)}</div>`
+        + `<p class="cat-nota">Os resumos e as perguntas foram escritos para este aplicativo com base no Catecismo e não substituem o texto oficial, que pode ser lido no <a href="${CAT_OFICIAL}prima-pagina-cic_po.html" target="_blank" rel="noopener">site do Vaticano</a>.</p>`;
+      const campo = $('#cat-filtro');
+      campo.value = filtroAntes;
+      campo.addEventListener('input', () => { $('#cat-lista').innerHTML = listaTemasCat(campo.value); });
+      document.title = 'Catecismo';
+      window.scrollTo(0, 0);
+      if (!primeira) { $('#anuncio').textContent = 'Catecismo'; $('#oracoes').focus({ preventScroll: true }); }
+      return;
+    }
+    if (pedeQa) catModo = 'qa';
+    const t = CAT_TEMAS[i], ant = CAT_TEMAS[i - 1], prox = CAT_TEMAS[i + 1];
+    const corpo = catModo === 'resumo'
+      ? `<div id="cat-corpo" class="cat-resumo">${paragrafosCat(t.resumo)}</div>`
+      : '<div class="cat-qa-topo"><button type="button" class="btn-texto" data-cat="abrir">Mostrar todas as respostas</button></div>'
+        + `<div id="cat-corpo" class="cat-qa">${t.qa.map(([p, r], n) => `<details><summary><span class="cat-qn">${n + 1}</span><span>${escHtml(p)}</span></summary><p>${escHtml(r)}</p></details>`).join('')}</div>`;
+    el.innerHTML = '<a class="ora-voltar" href="#/catecismo">← Catecismo</a>'
+      + `<div class="via-cartao cat-tema"><p class="sobrelinha">${t.ip + 1}ª parte · ${escHtml(t.parte)}</p><h1>${escHtml(t.titulo)}</h1>`
+      + `<p class="cat-cic-grande">Catecismo, § ${escHtml(t.cic)}</p>`
+      + '<div class="anot-abas cat-abas" role="tablist" aria-label="Forma de leitura">'
+      + `<button type="button" role="tab" aria-selected="${catModo === 'resumo'}" data-modo="resumo">Resumo</button>`
+      + `<button type="button" role="tab" aria-selected="${catModo === 'qa'}" data-modo="qa">Perguntas<span class="cat-longo"> e respostas</span> <span>${t.qa.length}</span></button></div>`
+      + corpo
+      + `<div class="cat-rodape">${catModo === 'resumo' ? botaoOuvir('#cat-corpo', t.titulo) : ''}<a class="btn-secundario" href="${CAT_OFICIAL}${t.pag}" target="_blank" rel="noopener">Ler no texto oficial ↗</a></div></div>`
+      + '<nav class="cat-nav" aria-label="Outros temas">'
+      + (ant ? `<a class="btn-secundario" href="#/catecismo/${ant.id}"><small>← Anterior</small><span>${escHtml(ant.titulo)}</span></a>` : '<span></span>')
+      + (prox ? `<a class="btn-secundario" href="#/catecismo/${prox.id}"><small>Próximo →</small><span>${escHtml(prox.titulo)}</span></a>` : '<span></span>')
+      + '</nav>';
+    document.title = `${t.titulo} · Catecismo`;
+    window.scrollTo(0, 0);
+    if (!primeira) { $('#anuncio').textContent = t.titulo; $('#oracoes').focus({ preventScroll: true }); }
+  }
+  $('#ora-catecismo').addEventListener('click', (e) => {
+    const m = e.target.closest('[data-modo]');
+    if (m) {
+      catModo = m.dataset.modo;
+      guardarLocal('catModo', catModo);
+      const id = /^#\/catecismo\/([a-z0-9-]+)/.exec(location.hash)?.[1];
+      if (location.hash.includes('?qa')) history.replaceState(null, '', `#/catecismo/${id}`);
+      mostrarCatecismo(id);
+      $(`#ora-catecismo [data-modo="${catModo}"]`).focus();
+      return;
+    }
+    const b = e.target.closest('[data-cat="abrir"]');
+    if (b) {
+      const ds = [...document.querySelectorAll('#cat-corpo details')];
+      const abrir = ds.some((d) => !d.open);
+      ds.forEach((d) => { d.open = abrir; });
+      b.textContent = abrir ? 'Esconder as respostas' : 'Mostrar todas as respostas';
+    }
   });
 
   // ---------- Minhas marcações e anotações ----------
@@ -1871,6 +1964,8 @@
     if (cal) { mostrarCalendario(cal[1]); return; }
     if (location.hash === '#/terco') { mostrarTerco(); return; }
     if (location.hash === '#/anotacoes') { mostrarAnotacoes(); return; }
+    const cat = /^#\/catecismo(?:\/([a-z0-9-]+))?(\?qa)?$/.exec(location.hash);
+    if (cat) { mostrarCatecismo(cat[1], !!cat[2]); return; }
     const pla = /^#\/planos(?:\/([a-z]+)(?:\/(\d{1,3}))?)?$/.exec(location.hash);
     if (pla) { mostrarPlanos(pla[1], pla[2]); return; }
     const bus = /^#\/busca(?:\/(.*))?$/.exec(location.hash);
