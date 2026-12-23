@@ -1054,7 +1054,7 @@
     const v = versiculoHoje;
     if (!v) return;
     const link = new URL(v.destino, location.href.split('#')[0]).href;
-    const texto = `“${v.texto}” (${v.ref})`;
+    const texto = `Versículo do dia\n\n“${v.texto}” (${v.ref})`;
     if (navigator.share) { try { await navigator.share({ title: 'Versículo do dia', text: texto, url: link }); } catch { /* a pessoa desistiu */ } return; }
     try { await navigator.clipboard.writeText(`${texto}\n${link}`); } catch {
       const a = document.createElement('textarea'); a.value = `${texto}\n${link}`; document.body.append(a); a.select(); document.execCommand('copy'); a.remove();
