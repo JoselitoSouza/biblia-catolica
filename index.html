@@ -72,6 +72,17 @@
     <h1 id="saudacao">Bem-vindo</h1>
     <p class="inicio-sub">A Palavra de Deus, a liturgia e as orações da Igreja, todos os dias.</p>
   </header>
+  <section id="versiculo" class="versiculo" aria-labelledby="vers-titulo" hidden>
+    <h2 id="vers-titulo" class="sobrelinha">Versículo do dia</h2>
+    <blockquote class="vers-corpo">
+      <p id="vers-texto"></p>
+      <footer><cite id="vers-ref"></cite></footer>
+    </blockquote>
+    <div class="vers-acoes">
+      <button type="button" id="vers-compartilhar" class="btn-primario"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.500"/><circle cx="6" cy="12" r="2.500"/><circle cx="18" cy="19" r="2.500"/><path d="M8.200 10.800l7.600-4.400M8.200 13.200l7.600 4.400"/></svg><span>Compartilhar</span></button>
+      <a id="vers-ler" class="btn-secundario" href="#/biblia">Ler o capítulo</a>
+    </div>
+  </section>
   <section id="noticias" class="noticias" aria-labelledby="noticias-titulo" hidden>
     <div class="not-topo">
       <h2 id="noticias-titulo">Notícias do Vaticano</h2>

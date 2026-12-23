@@ -791,3 +791,14 @@ a.btn-secundario { color: var(--texto); }
 .cal-legenda span { display: inline-flex; align-items: center; }
 .cal-lista a { gap: .2rem; }
 .ora-cat a .cal-cor { flex: none; }
+/* ---------- Versículo do dia (Início) ---------- */
+.versiculo { margin: 0 0 1.5rem; padding: 1.1rem 1.2rem 1.15rem; background: var(--painel); border: 1px solid var(--borda); border-radius: var(--r-g); box-shadow: var(--sombra); }
+.versiculo .sobrelinha { margin: 0 0 .5rem; }
+.vers-corpo { margin: 0; padding: 0; border: 0; }
+.vers-corpo p { margin: 0; font-family: var(--titulo); font-size: 1.22rem; line-height: 1.45; color: var(--texto); }
+.vers-corpo p::before { content: '“'; } .vers-corpo p::after { content: '”'; }
+.vers-corpo footer { margin-top: .5rem; }
+.vers-corpo cite { color: var(--acento); font-style: normal; font-weight: 700; font-size: .92rem; }
+.vers-acoes { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .9rem; }
+.vers-acoes .btn-primario, .vers-acoes .btn-secundario { display: inline-flex; align-items: center; gap: .45rem; text-decoration: none; }
+.vers-acoes > * { flex: 1 1 0; justify-content: center; white-space: nowrap; padding-inline: .7rem; font-size: .92rem; min-width: 0; }

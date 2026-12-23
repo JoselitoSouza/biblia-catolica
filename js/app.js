@@ -991,6 +991,79 @@
     if (e.key === 'ArrowLeft') { e.preventDefault(); irNoticia(-1); } else if (e.key === 'ArrowRight') { e.preventDefault(); irNoticia(1); }
   });
 
+  // ---------- Versículo do dia ----------
+  // Um versículo por dia, em sequência: a lista inteira passa antes de algum se repetir. O texto vem da própria Bíblia do aplicativo.
+  const VERSICULOS = [
+    'GEN 1,1', 'GEN 1,27', 'GEN 28,15', 'EXO 14,14', 'EXO 15,2', 'NUM 6,24-26', 'DEU 6,5', 'DEU 31,6', 'JOS 1,9', 'RUT 1,16',
+    '1SA 16,7', 'NEH 8,10', 'JOB 19,25', 'PSA 4,8', 'PSA 16,11', 'PSA 18,2', 'PSA 19,1', 'PSA 23,1', 'PSA 23,4', 'PSA 25,4',
+    'PSA 27,1', 'PSA 27,14', 'PSA 30,5', 'PSA 31,5', 'PSA 32,8', 'PSA 34,8', 'PSA 34,18', 'PSA 37,4', 'PSA 42,1', 'PSA 46,1',
+    'PSA 46,10', 'PSA 51,10', 'PSA 55,22', 'PSA 56,3', 'PSA 62,1', 'PSA 63,1', 'PSA 86,5', 'PSA 90,12', 'PSA 91,1', 'PSA 91,11',
+    'PSA 100,4', 'PSA 103,1-2', 'PSA 103,8', 'PSA 107,1', 'PSA 118,24', 'PSA 119,105', 'PSA 121,1-2', 'PSA 126,5', 'PSA 127,1', 'PSA 139,14',
+    'PSA 143,8', 'PSA 145,18', 'PSA 147,3', 'PSA 150,6', 'PRO 3,5-6', 'PRO 16,3', 'PRO 17,17', 'PRO 18,10', 'SNG 8,7', 'WIS 3,1',
+    'SIR 2,6', 'SIR 6,14', 'ISA 6,8', 'ISA 9,6', 'ISA 26,3', 'ISA 40,31', 'ISA 41,10', 'ISA 43,1', 'ISA 49,15', 'ISA 53,5',
+    'ISA 55,8', 'ISA 60,1', 'JER 29,11', 'JER 31,3', 'LAM 3,22-23', 'EZK 36,26', 'JOL 2,13', 'MIC 6,8', 'ZEP 3,17', 'ZEC 9,9',
+    'MAT 5,3', 'MAT 5,8', 'MAT 5,9', 'MAT 5,14', 'MAT 6,6', 'MAT 6,21', 'MAT 6,33', 'MAT 6,34', 'MAT 7,7', 'MAT 7,12',
+    'MAT 11,28', 'MAT 11,29', 'MAT 16,18', 'MAT 18,20', 'MAT 19,26', 'MAT 22,37', 'MAT 25,40', 'MAT 28,20', 'MRK 9,23', 'MRK 10,45',
+    'MRK 11,24', 'MRK 12,31', 'LUK 1,37', 'LUK 1,38', 'LUK 1,46-47', 'LUK 2,11', 'LUK 6,31', 'LUK 6,36', 'LUK 9,23', 'LUK 11,28',
+    'LUK 15,7', 'LUK 23,46', 'JHN 1,1', 'JHN 1,14', 'JHN 3,16', 'JHN 6,35', 'JHN 8,12', 'JHN 8,32', 'JHN 10,10', 'JHN 10,11',
+    'JHN 11,25', 'JHN 13,34', 'JHN 14,1', 'JHN 14,6', 'JHN 14,27', 'JHN 15,5', 'JHN 15,12', 'JHN 15,13', 'JHN 16,33', 'JHN 20,29',
+    'ACT 1,8', 'ACT 2,42', 'ACT 4,12', 'ACT 20,35', 'ROM 5,8', 'ROM 8,28', 'ROM 8,31', 'ROM 8,38-39', 'ROM 12,2', 'ROM 12,21',
+    'ROM 15,13', '1CO 10,13', '1CO 13,4-7', '1CO 13,13', '1CO 16,14', '2CO 5,17', '2CO 9,7', '2CO 12,9', 'GAL 2,20', 'GAL 5,22-23',
+    'GAL 6,9', 'EPH 4,32', 'EPH 6,10', 'PHP 1,6', 'PHP 4,4', 'PHP 4,6', 'PHP 4,7', 'PHP 4,13', 'PHP 4,19', 'COL 3,14',
+    '1TH 5,16-18', '2TI 1,7', '2TI 4,7', 'HEB 11,1', 'HEB 13,8', 'JAS 1,5', 'JAS 4,8', '1PE 5,7', '1JN 1,9', '1JN 4,8',
+    '1JN 4,18', '1JN 4,19', 'REV 3,20', 'REV 21,4', 'REV 21,5',
+  ];
+  // Tira aspas que abrem ou fecham fora do trecho (o versículo começa ou termina no meio de uma fala).
+  function limparAspas(t) {
+    const conta = (c) => t.split(c).length - 1;
+    for (const [a, f] of [['“', '”'], ['‘', '’']]) {
+      if (conta(a) > conta(f)) t = t.replace(new RegExp(a + '(?!.*' + a + ')'), '');
+      if (conta(f) > conta(a) && t.indexOf(f) < (t.indexOf(a) < 0 ? Infinity : t.indexOf(a))) t = t.replace(f, '');
+    }
+    t = t.trim().replace(/[,;:]$/, "…");
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  }
+  let versiculoHoje = null;
+  async function versiculoDoDia(d) {
+    const dia = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+    const ref = VERSICULOS[((dia % VERSICULOS.length) + VERSICULOS.length) % VERSICULOS.length];
+    const [, id, cap, ini, fim] = /^(\w{3}) (\d+),(\d+)(?:-(\d+))?$/.exec(ref);
+    const dados = await carregarLivro(id);
+    const tpl = document.createElement('template');
+    tpl.innerHTML = dados.capitulos[Number(cap) - 1].html;
+    const partes = [];
+    for (let v = Number(ini); v <= Number(fim || ini); v++) {
+      tpl.content.querySelectorAll(`.v[data-v="${v}"]`).forEach((s) => { const c = s.cloneNode(true); c.querySelectorAll('.vn, .fn').forEach((x) => x.remove()); partes.push(c.textContent.trim()); });
+    }
+    const texto = limparAspas(partes.filter(Boolean).join(' ').replace(/\s+/g, ' '));
+    if (!texto) throw new Error('Versículo vazio');
+    const livro = POR_ID[id];
+    return { texto, ref: `${id === 'PSA' ? 'Salmo' : livro.nome} ${cap},${ini}${fim ? '-' + fim : ''}`, destino: `#/${id}/${cap}/${ini}` };
+  }
+  async function mostrarVersiculo() {
+    try {
+      const v = await versiculoDoDia(new Date());
+      versiculoHoje = v;
+      $('#vers-texto').textContent = v.texto;
+      $('#vers-ref').textContent = v.ref;
+      $('#vers-ler').href = v.destino;
+      $('#versiculo').hidden = false;
+    } catch { $('#versiculo').hidden = true; } // sem o livro (sem internet na primeira visita), o cartão não aparece
+  }
+  $('#vers-compartilhar').addEventListener('click', async () => {
+    const v = versiculoHoje;
+    if (!v) return;
+    const link = new URL(v.destino, location.href.split('#')[0]).href;
+    const texto = `“${v.texto}” (${v.ref})`;
+    if (navigator.share) { try { await navigator.share({ title: 'Versículo do dia', text: texto, url: link }); } catch { /* a pessoa desistiu */ } return; }
+    try { await navigator.clipboard.writeText(`${texto}\n${link}`); } catch {
+      const a = document.createElement('textarea'); a.value = `${texto}\n${link}`; document.body.append(a); a.select(); document.execCommand('copy'); a.remove();
+    }
+    const rot = $('#vers-compartilhar span');
+    rot.textContent = 'Copiado ✓'; anunciar('Versículo copiado');
+    setTimeout(() => { rot.textContent = 'Compartilhar'; }, 1600);
+  });
+
   // ---------- Calendário litúrgico ----------
   // Calculado no aparelho, pelas normas do calendário romano com as adaptações da CNBB para o Brasil
   // (Epifania, Ascensão, São Pedro e São Paulo, Assunção e Todos os Santos no domingo).
@@ -1303,6 +1376,7 @@
     alternarTela('inicio');
     atualizarCartao();
     carregarNoticias();
+    mostrarVersiculo();
     const agora = new Date();
     const h = agora.getHours();
     $('#saudacao').textContent = h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
