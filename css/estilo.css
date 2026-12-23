@@ -889,3 +889,60 @@ a.btn-icone { color: inherit; text-decoration: none; }
   .topo.compacto3 .menu a > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .topo.compacto3 .menu a { padding: 0 .65rem; }
 }
+/* ---------- Marcações coloridas e anotações ---------- */
+:root { --m-amarelo: #ffe58a; --m-verde: #c4eab9; --m-azul: #c5defa; --m-rosa: #fbcddb; --m-roxo: #ded0f6; }
+:root[data-tema="sepia"] { --m-amarelo: #f5d76e; --m-verde: #cfe3a8; --m-azul: #c9d9e6; --m-rosa: #f1c3c3; --m-roxo: #dccbe3; }
+:root[data-tema="escuro"] { --m-amarelo: #6a5a14; --m-verde: #2c5427; --m-azul: #22436a; --m-rosa: #6a2840; --m-roxo: #47326e; }
+@media (prefers-color-scheme: dark) { :root:not([data-tema]) { --m-amarelo: #6a5a14; --m-verde: #2c5427; --m-azul: #22436a; --m-rosa: #6a2840; --m-roxo: #47326e; } }
+:root[data-tema="contraste"] { --m-amarelo: #5c4b00; --m-verde: #0b5a1e; --m-azul: #004a9f; --m-rosa: #7a0f3d; --m-roxo: #4b1d8a; }
+.v.marca-amarelo { background: var(--m-amarelo); }
+.v.marca-verde { background: var(--m-verde); }
+.v.marca-azul { background: var(--m-azul); }
+.v.marca-rosa { background: var(--m-rosa); }
+.v.marca-roxo { background: var(--m-roxo); }
+.cor-marca { display: inline-block; width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 1px solid rgba(0, 0, 0, .18); vertical-align: -.15em; flex: none; }
+.cor-amarelo { background: var(--m-amarelo); } .cor-verde { background: var(--m-verde); } .cor-azul { background: var(--m-azul); }
+.cor-rosa { background: var(--m-rosa); } .cor-roxo { background: var(--m-roxo); }
+.paleta-marca { flex-basis: 100%; display: flex; align-items: center; justify-content: center; gap: .55rem; padding: .35rem 0 .1rem; border-top: 1px solid var(--borda); margin-top: .1rem; }
+.paleta-marca[hidden] { display: none; }
+.acoes-versiculo .paleta-marca .cor-marca { width: 34px; height: 34px; min-height: 0; padding: 0; border-radius: 50%; border: 2px solid var(--borda); }
+.acoes-versiculo .paleta-marca .cor-marca[aria-pressed="true"] { border-color: var(--texto); box-shadow: 0 0 0 2px var(--painel) inset; }
+.acoes-versiculo .paleta-marca .cor-nenhuma { min-height: 34px; padding: .2rem .7rem; font-size: .88rem; }
+.nota-ic { display: inline-flex; align-items: center; justify-content: center; width: 1.6em; height: 1.6em; margin: 0 .15em; padding: 0; vertical-align: -.25em;
+  background: var(--acento-suave); color: var(--acento); border: 0; border-radius: 50%; font: inherit; cursor: pointer; }
+.nota-ic svg { width: .95em; height: .95em; }
+.nota-ic:hover { background: var(--acento); color: var(--sobre-acento); }
+.form-nota { display: grid; gap: .5rem; padding: .3rem 1.1rem 1.2rem; }
+.nota-versiculo { margin: .2rem 0 .4rem; padding: .6rem .9rem; border-left: 3px solid var(--acento); background: var(--acento-suave); border-radius: 0 var(--r-p) var(--r-p) 0; font-family: var(--fonte); line-height: 1.5; max-height: 10rem; overflow-y: auto; }
+.form-nota label { font-weight: 600; font-size: .92rem; }
+.form-nota textarea { width: 100%; min-height: 8rem; padding: .7rem .8rem; background: var(--fundo); color: var(--texto); border: 1px solid var(--borda); border-radius: var(--r-p); font: inherit; line-height: 1.5; resize: vertical; }
+.form-nota .dica:empty { display: none; }
+.nota-acoes { display: flex; gap: .5rem; margin-top: .3rem; }
+.lat-anotacoes { display: flex; align-items: center; gap: .5rem; min-height: 44px; margin-top: .6rem; padding: .3rem .8rem; border-radius: var(--r-p); color: var(--acento); font-weight: 600; font-size: .92rem; text-decoration: none; }
+.lat-anotacoes:hover { background: var(--acento-suave); }
+.lat-anotacoes svg { flex: none; }
+.anotacoes h1 { margin: .4rem 0 .3rem; }
+.anot-abas { display: flex; gap: .4rem; margin: .8rem 0 .6rem; padding: .25rem; background: var(--acento-suave); border-radius: 999px; }
+.anot-abas button { flex: 1; min-height: 42px; border: 0; border-radius: 999px; background: transparent; color: var(--texto); font-weight: 600; }
+.anot-abas button span { color: var(--suave); font-weight: 500; margin-left: .2rem; }
+.anot-abas button[aria-selected="true"] { background: var(--painel); color: var(--acento); box-shadow: var(--sombra); }
+.anot-cores { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 .7rem; }
+.anot-cores button { display: inline-flex; align-items: center; gap: .35rem; min-height: 38px; padding: .2rem .8rem; background: var(--painel); color: var(--texto); border: 1px solid var(--borda); border-radius: 999px; font-size: .88rem; }
+.anot-cores button small { color: var(--suave); }
+.anot-cores button[aria-pressed="true"] { border-color: var(--acento); color: var(--acento); font-weight: 700; }
+.anot-itens { list-style: none; margin: 0; padding: 0; background: var(--painel); border: 1px solid var(--borda); border-radius: var(--r-m); box-shadow: var(--sombra); overflow: hidden; }
+.anot-itens li + li { border-top: 1px solid var(--borda); }
+.anot-itens a { display: grid; gap: .3rem; padding: .8rem 1rem; color: var(--texto); text-decoration: none; }
+.anot-itens a:hover { background: var(--acento-suave); }
+.anot-topo { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
+.anot-topo strong { display: inline-flex; align-items: center; gap: .45rem; color: var(--acento); font-size: .92rem; }
+.anot-topo small { color: var(--suave); font-size: .8rem; }
+.anot-nota { white-space: pre-line; line-height: 1.45; }
+.anot-texto { font-family: var(--fonte); color: var(--suave); font-size: .92rem; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.anot-texto:empty { display: none; }
+.anot-vazio { margin: 1rem 0; padding: 1.2rem; text-align: center; color: var(--suave); background: var(--painel); border: 1px dashed var(--borda); border-radius: var(--r-m); }
+.acoes-versiculo .paleta-marca .cor-amarelo { background: var(--m-amarelo); }
+.acoes-versiculo .paleta-marca .cor-verde { background: var(--m-verde); }
+.acoes-versiculo .paleta-marca .cor-azul { background: var(--m-azul); }
+.acoes-versiculo .paleta-marca .cor-rosa { background: var(--m-rosa); }
+.acoes-versiculo .paleta-marca .cor-roxo { background: var(--m-roxo); }

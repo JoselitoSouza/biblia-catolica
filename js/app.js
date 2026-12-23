@@ -85,7 +85,29 @@
 
   // ---------- Navegação ----------
   let atual = null; // { id, cap }
-  let destaques = ler('destaques', {});
+  // Marcações coloridas: { 'JHN.3.16': 'amarelo', … }. Anotações: { 'JHN.3.16': { t: texto, ate: último versículo, em: data } }.
+  // O formato antigo ('destaques', só amarelo: { 'JHN.3': [16, 17] }) é convertido em marcações amarelas.
+  const CORES_MARCA = ['amarelo', 'verde', 'azul', 'rosa', 'roxo'];
+  const NOME_MARCA = { amarelo: 'Amarelo', verde: 'Verde', azul: 'Azul', rosa: 'Rosa', roxo: 'Lilás' };
+  const migrarDestaques = (dest, alvo) => {
+    for (const [k, ns] of Object.entries(dest && typeof dest === 'object' ? dest : {})) for (const n of Array.isArray(ns) ? ns : []) alvo[`${k}.${n}`] ??= 'amarelo';
+    return alvo;
+  };
+  let marcas = ler('marcas', null);
+  if (!marcas || typeof marcas !== 'object') marcas = {};
+  let notas = ler('notas', {});
+  if (!notas || typeof notas !== 'object') notas = {};
+  if (Object.keys(ler('destaques', {}) || {}).length) {
+    migrarDestaques(ler('destaques', {}), marcas);
+    guardarLocal('marcas', marcas);
+    guardarLocal('destaques', {});
+  }
+  // Para quem ainda abre uma versão antiga do aplicativo: todos os versículos marcados, no formato antigo.
+  const destaquesCompat = () => {
+    const d = {};
+    for (const k of Object.keys(marcas)) { const i = k.lastIndexOf('.'); (d[k.slice(0, i)] ??= []).push(Number(k.slice(i + 1))); }
+    return d;
+  };
   const selecao = new Set();
 
   function lerHash() {
@@ -302,7 +324,7 @@
     }).join('');
   }
   // Mostra um dos painéis da tela Orações: a lista, uma oração, o terço interativo ou as novenas.
-  const painelOracoes = (qual) => ['ora-indice', 'ora-leitura', 'ora-terco', 'ora-novenas', 'ora-via', 'ora-lectio', 'ora-exame', 'ora-santo', 'ora-papas', 'ora-calendario', 'ora-busca', 'ora-planos'].forEach((id) => { $('#' + id).hidden = id !== qual; });
+  const painelOracoes = (qual) => ['ora-indice', 'ora-leitura', 'ora-terco', 'ora-novenas', 'ora-via', 'ora-lectio', 'ora-exame', 'ora-santo', 'ora-papas', 'ora-calendario', 'ora-busca', 'ora-planos', 'ora-anotacoes'].forEach((id) => { $('#' + id).hidden = id !== qual; });
   const ICONE_SOM = '<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 010 6M18 6.500a7.500 7.500 0 010 11"/></svg>';
   // Botão que lê em voz alta o bloco indicado (seletor CSS); some se o navegador não tem voz.
   const botaoOuvir = (alvo, rotulo) => (window.speechSynthesis
@@ -1006,6 +1028,93 @@
   $('#not-prox').addEventListener('click', () => irNoticia(1));
   $('#not-faixa').addEventListener('keydown', (e) => {
     if (e.key === 'ArrowLeft') { e.preventDefault(); irNoticia(-1); } else if (e.key === 'ArrowRight') { e.preventDefault(); irNoticia(1); }
+  });
+
+  // ---------- Minhas marcações e anotações ----------
+  const posVers = (k) => { const [id, c, v] = k.split('.'); return [POR_ID[id] ? POR_ID[id].pos : 999, Number(c), Number(v)]; };
+  const ordemVers = (a, b) => { const x = posVers(a), y = posVers(b); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; };
+  const refCurta = (id, c, v1, v2) => `${id === 'PSA' ? 'Sl' : POR_ID[id].abrev} ${c},${v1}${v2 > v1 ? '-' + v2 : ''}`;
+  let anotAba = 'notas', anotCor = '';
+  // Versículos marcados seguidos, na mesma cor, viram um item só (Jo 3,16-18).
+  function gruposMarcas() {
+    const chaves = Object.keys(marcas).filter((k) => CORES_MARCA.includes(marcas[k]) && POR_ID[k.split('.')[0]]).sort(ordemVers);
+    const grupos = [];
+    for (const k of chaves) {
+      const [id, c, v] = k.split('.'), u = grupos[grupos.length - 1];
+      if (u && u.id === id && u.c === Number(c) && u.v2 === Number(v) - 1 && u.cor === marcas[k]) u.v2 = Number(v);
+      else grupos.push({ id, c: Number(c), v1: Number(v), v2: Number(v), cor: marcas[k] });
+    }
+    return grupos;
+  }
+  async function mostrarAnotacoes() {
+    pararAudio();
+    limparSelecao();
+    alternarTela('oracoes');
+    painelOracoes('ora-anotacoes');
+    $('#titulo-tela').textContent = 'Marcações e anotações';
+    $('#menu-oracoes').removeAttribute('aria-current');
+    $('#menu-biblia').setAttribute('aria-current', 'page');
+    document.title = 'Marcações e anotações';
+    const el = $('#ora-anotacoes');
+    const chavesNotas = Object.keys(notas).filter((k) => notas[k] && notas[k].t && POR_ID[k.split('.')[0]]).sort(ordemVers);
+    const grupos = gruposMarcas();
+    const contaCor = Object.fromEntries(CORES_MARCA.map((c) => [c, grupos.filter((g) => g.cor === c).length]));
+    if (anotCor && !contaCor[anotCor]) anotCor = '';
+    const visiveis = grupos.filter((g) => !anotCor || g.cor === anotCor);
+    let html = '<a class="ora-voltar" href="#/biblia">← Bíblia</a><h1>Marcações e anotações</h1>'
+      + '<p class="ora-desc">Para marcar ou anotar, toque num versículo durante a leitura e escolha “Marcar” ou “Anotar”.'
+      + (usuario ? ' Tudo fica guardado na sua conta.' : ' Tudo fica guardado neste aparelho; entre na sua conta para levar a outros aparelhos.') + '</p>'
+      + '<div class="anot-abas" role="tablist" aria-label="Mostrar">'
+      + `<button type="button" role="tab" id="anot-aba-notas" aria-controls="anot-lista" aria-selected="${anotAba === 'notas'}" data-aba="notas">Anotações <span>${chavesNotas.length}</span></button>`
+      + `<button type="button" role="tab" id="anot-aba-marcas" aria-controls="anot-lista" aria-selected="${anotAba === 'marcas'}" data-aba="marcas">Marcações <span>${grupos.length}</span></button></div>`;
+    if (anotAba === 'marcas' && grupos.length) {
+      html += '<div class="anot-cores" role="group" aria-label="Filtrar por cor">'
+        + `<button type="button" data-filtro="" aria-pressed="${!anotCor}">Todas</button>`
+        + CORES_MARCA.filter((c) => contaCor[c]).map((c) => `<button type="button" data-filtro="${c}" aria-pressed="${anotCor === c}"><span class="cor-marca cor-${c}" aria-hidden="true"></span>${NOME_MARCA[c]} <small>${contaCor[c]}</small></button>`).join('')
+        + '</div>';
+    }
+    html += `<div id="anot-lista" role="tabpanel" aria-labelledby="anot-aba-${anotAba}">`;
+    const vazio = anotAba === 'notas' ? !chavesNotas.length : !grupos.length;
+    if (vazio) {
+      html += `<p class="anot-vazio">${anotAba === 'notas' ? 'Nenhuma anotação ainda.' : 'Nenhuma marcação ainda.'} Abra a Bíblia, toque num versículo e use “${anotAba === 'notas' ? 'Anotar' : 'Marcar'}”.</p>`;
+    } else {
+      html += '<ul class="anot-itens">';
+      if (anotAba === 'notas') {
+        for (const k of chavesNotas) {
+          const [id, c, v] = k.split('.'), nt = notas[k];
+          html += `<li><a href="#/${id}/${c}/${v}"><span class="anot-topo"><strong>${escHtml(refCurta(id, c, Number(v), nt.ate || 0))}</strong>${nt.em ? `<small>${escHtml(dataBr(new Date(nt.em)))}</small>` : ''}</span>`
+            + `<span class="anot-nota">${escHtml(nt.t)}</span><span class="anot-texto" data-vers="${id} ${c} ${v} ${nt.ate || v}"></span></a></li>`;
+        }
+      } else {
+        for (const g of visiveis) {
+          html += `<li><a href="#/${g.id}/${g.c}/${g.v1}"><span class="anot-topo"><strong><span class="cor-marca cor-${g.cor}" role="img" aria-label="${NOME_MARCA[g.cor]}"></span>${escHtml(refCurta(g.id, g.c, g.v1, g.v2))}</strong></span>`
+            + `<span class="anot-texto" data-vers="${g.id} ${g.c} ${g.v1} ${g.v2}"></span></a></li>`;
+        }
+      }
+      html += '</ul>';
+    }
+    el.innerHTML = html + '</div>';
+    window.scrollTo(0, 0);
+    if (!primeira) { $('#anuncio').textContent = 'Marcações e anotações'; $('#oracoes').focus({ preventScroll: true }); }
+    // O texto dos versículos vem do índice da busca (baixado uma vez só).
+    const alvos = el.querySelectorAll('[data-vers]');
+    if (!alvos.length) return;
+    let base;
+    try { base = await carregarBusca(); } catch { return; }
+    const mapa = new Map();
+    for (const r of base) mapa.set(`${r.id} ${r.cap} ${r.v}`, r.texto);
+    alvos.forEach((s) => {
+      const [id, c, v1, v2] = s.dataset.vers.split(' ');
+      const partes = [];
+      for (let v = Number(v1); v <= Number(v2); v++) { const t = mapa.get(`${id} ${c} ${v}`); if (t) partes.push(t); }
+      s.textContent = partes.join(' ');
+    });
+  }
+  $('#ora-anotacoes').addEventListener('click', (e) => {
+    const aba = e.target.closest('[data-aba]');
+    if (aba) { anotAba = aba.dataset.aba; mostrarAnotacoes().then(() => $(`#anot-aba-${anotAba}`).focus()); return; }
+    const f = e.target.closest('[data-filtro]');
+    if (f) { anotCor = f.dataset.filtro; mostrarAnotacoes().then(() => $(`#ora-anotacoes [data-filtro="${anotCor}"]`)?.focus()); }
   });
 
   // ---------- Planos de leitura ----------
@@ -1761,6 +1870,7 @@
     const cal = /^#\/calendario(?:\/(\d{4}-\d{2}))?$/.exec(location.hash);
     if (cal) { mostrarCalendario(cal[1]); return; }
     if (location.hash === '#/terco') { mostrarTerco(); return; }
+    if (location.hash === '#/anotacoes') { mostrarAnotacoes(); return; }
     const pla = /^#\/planos(?:\/([a-z]+)(?:\/(\d{1,3}))?)?$/.exec(location.hash);
     if (pla) { mostrarPlanos(pla[1], pla[2]); return; }
     const bus = /^#\/busca(?:\/(.*))?$/.exec(location.hash);
@@ -1815,7 +1925,7 @@
       html += '</ol></section>';
     }
     elCap.innerHTML = html;
-    (destaques[`${atual.id}.${atual.cap}`] || []).forEach((n) => spans(n).forEach((s) => s.classList.add('destacado')));
+    pintarCapitulo();
 
     document.title = `${nomeCap(alvo.id, alvo.cap)} — Bíblia Sagrada`;
     $('#ref-longa').textContent = nomeCap(alvo.id, alvo.cap);
@@ -1939,9 +2049,9 @@
   function textoVersiculo(n) {
     return [...spans(n)].map((s) => {
       const c = s.cloneNode(true);
-      c.querySelectorAll('.vn, .fn').forEach((x) => x.remove());
+      c.querySelectorAll('.vn, .fn, .nota-ic').forEach((x) => x.remove());
       return c.textContent.trim();
-    }).filter(Boolean).join(' ').replace(/\s+/g, ' ');
+    }).filter(Boolean).join(' ').replace(/\s+/g, ' ').replace(/ ([,.;:!?])/g, '$1'); // sem o número da nota, sobrava um espaço antes da pontuação
   }
   function referencia(nums) {
     const l = POR_ID[atual.id];
@@ -1960,8 +2070,10 @@
     barra.hidden = nums.length === 0;
     if (!nums.length) return;
     $('#acoes-ref').textContent = referencia(nums);
-    const todos = nums.every((n) => spans(n)[0]?.classList.contains('destacado'));
-    $('#acao-destacar').textContent = todos ? 'Remover destaque' : 'Destacar';
+    const pre = `${atual.id}.${atual.cap}.`;
+    const corComum = nums.every((n) => marcas[pre + n] === marcas[pre + nums[0]]) ? marcas[pre + nums[0]] || '' : null;
+    document.querySelectorAll('#paleta-marca [data-cor]').forEach((b) => b.setAttribute('aria-pressed', String(corComum && b.dataset.cor === corComum)));
+    $('#acao-anotar').textContent = nums.some((n) => notaDe(n)) ? 'Ver anotação' : 'Anotar';
     $('#acao-compartilhar').hidden = !navigator.share;
   }
   function alternarSelecao(n) {
@@ -1972,6 +2084,8 @@
   }
   function limparSelecao() {
     selecao.clear();
+    $('#paleta-marca').hidden = true;
+    $('#acao-destacar').setAttribute('aria-expanded', 'false');
     elCap.querySelectorAll('.selecionado').forEach((s) => s.classList.remove('selecionado'));
     atualizarBarra();
   }
@@ -1982,6 +2096,8 @@
   const anunciar = (t) => { const a = $('#anuncio'); a.textContent = ''; setTimeout(() => { a.textContent = t; }, 30); };
 
   elCap.addEventListener('click', (e) => {
+    const ic = e.target.closest('.nota-ic');
+    if (ic) { abrirNota(Number(ic.dataset.nota)); return; }
     const nota = e.target.closest('a.fn');
     if (nota) {
       e.preventDefault();
@@ -2001,20 +2117,103 @@
     if (v) alternarSelecao(Number(v.dataset.v));
   });
   $('#acao-fechar').addEventListener('click', limparSelecao);
+  // ---------- Marcações coloridas e anotações ----------
+  // Versículo onde começa a anotação que inclui o versículo n (uma anotação pode valer para Jo 3,16-18).
+  function notaDe(n) {
+    const pre = `${atual.id}.${atual.cap}.`;
+    if (notas[pre + n]) return n;
+    for (const [k, nt] of Object.entries(notas)) {
+      if (!k.startsWith(pre) || !nt || !nt.ate) continue;
+      const ini = Number(k.slice(pre.length));
+      if (ini <= n && n <= nt.ate) return ini;
+    }
+    return 0;
+  }
+  const ICONE_NOTA = '<svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v12l-4 4H5z"/><path d="M15 20v-4h4M8.500 9h7M8.500 12.500h5"/></svg>';
+  function pintarCapitulo() {
+    if (!atual) return;
+    elCap.querySelectorAll('.v').forEach((s) => CORES_MARCA.forEach((c) => s.classList.remove('marca-' + c)));
+    elCap.querySelectorAll('.nota-ic').forEach((b) => b.remove());
+    const pre = `${atual.id}.${atual.cap}.`;
+    for (const [k, c] of Object.entries(marcas)) {
+      if (k.startsWith(pre) && CORES_MARCA.includes(c)) spans(Number(k.slice(pre.length))).forEach((s) => s.classList.add('marca-' + c));
+    }
+    for (const [k, nt] of Object.entries(notas)) {
+      if (!k.startsWith(pre) || !nt) continue;
+      const n = Number(k.slice(pre.length));
+      const partes = spans(nt.ate || n).length ? spans(nt.ate || n) : spans(n);
+      const alvo = partes[partes.length - 1];
+      if (!alvo) continue;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'nota-ic';
+      b.dataset.nota = n;
+      b.setAttribute('aria-label', 'Anotação em ' + referencia(Array.from({ length: Math.max((nt.ate || n) - n, 0) + 1 }, (_, i) => n + i)));
+      b.innerHTML = ICONE_NOTA;
+      alvo.append(b);
+    }
+  }
   $('#acao-destacar').addEventListener('click', () => {
-    const nums = selecionados();
-    const chave = `${atual.id}.${atual.cap}`;
-    const remover = nums.every((n) => spans(n)[0]?.classList.contains('destacado'));
-    const conj = new Set(destaques[chave] || []);
-    nums.forEach((n) => {
-      if (remover) conj.delete(n); else conj.add(n);
-      spans(n).forEach((s) => s.classList.toggle('destacado', !remover));
-    });
-    if (conj.size) destaques[chave] = [...conj]; else delete destaques[chave];
-    guardar('destaques', destaques);
-    anunciar(remover ? 'Destaque removido' : 'Versículos destacados');
+    const p = $('#paleta-marca');
+    p.hidden = !p.hidden;
+    $('#acao-destacar').setAttribute('aria-expanded', String(!p.hidden));
+    if (!p.hidden) p.querySelector('[aria-pressed="true"], [data-cor]').focus();
+  });
+  $('#paleta-marca').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-cor]');
+    if (!b) return;
+    const cor = b.dataset.cor, nums = selecionados(), pre = `${atual.id}.${atual.cap}.`;
+    nums.forEach((n) => { if (cor) marcas[pre + n] = cor; else delete marcas[pre + n]; });
+    guardar('marcas', marcas);
+    pintarCapitulo();
+    anunciar(cor ? `Marcado em ${NOME_MARCA[cor].toLowerCase()}` : 'Marcação removida');
     limparSelecao();
   });
+  const dlgNota = $('#dlg-nota');
+  let notaAberta = null; // { chave, n, ate }
+  function abrirNota(n, ate) {
+    const pre = `${atual.id}.${atual.cap}.`, chave = pre + n, ja = notas[chave];
+    ate = ja ? ja.ate || n : Math.max(ate || n, n);
+    const faixa = [];
+    for (let v = n; v <= ate; v++) if (spans(v).length) faixa.push(v);
+    notaAberta = { chave, n, ate };
+    const ref = referencia(faixa.length ? faixa : [n]);
+    $('#dlg-nota-titulo').textContent = 'Anotação · ' + ref;
+    $('#nota-versiculo').textContent = (faixa.length ? faixa : [n]).map(textoVersiculo).join(' ');
+    $('#nota-texto').value = ja ? ja.t : '';
+    $('#nota-quando').textContent = ja && ja.em ? 'Última alteração em ' + dataBr(new Date(ja.em)) : '';
+    $('#nota-excluir').hidden = !ja;
+    dlgNota.showModal();
+    $('#nota-texto').focus();
+  }
+  $('#acao-anotar').addEventListener('click', () => {
+    const nums = selecionados();
+    const comNota = nums.map(notaDe).find(Boolean);
+    if (comNota) abrirNota(comNota); else abrirNota(nums[0], nums[nums.length - 1]);
+  });
+  $('#form-nota').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!notaAberta) return;
+    const t = $('#nota-texto').value.trim();
+    const { chave, n, ate } = notaAberta;
+    const existia = !!notas[chave];
+    if (t) notas[chave] = ate > n ? { t, ate, em: Date.now() } : { t, em: Date.now() }; else delete notas[chave];
+    guardar('notas', notas);
+    pintarCapitulo();
+    dlgNota.close();
+    limparSelecao();
+    anunciar(t ? 'Anotação salva' : existia ? 'Anotação excluída' : 'Nada foi anotado');
+  });
+  $('#nota-excluir').addEventListener('click', () => {
+    if (!notaAberta || !confirm('Excluir esta anotação?')) return;
+    delete notas[notaAberta.chave];
+    guardar('notas', notas);
+    pintarCapitulo();
+    dlgNota.close();
+    limparSelecao();
+    anunciar('Anotação excluída');
+  });
+  dlgNota.addEventListener('close', () => { notaAberta = null; });
   $('#acao-copiar').addEventListener('click', async () => {
     const t = textoSelecao();
     try {
@@ -2340,7 +2539,7 @@
   // ---------- Conta (Supabase): login opcional e sincronização ----------
   const CFG = window.BIBLIA_CONFIG || {};
   const dlgConta = $('#dlg-conta');
-  const SINCRONIZADOS = ['favoritos', 'destaques', 'posicao', 'planos'];
+  const SINCRONIZADOS = ['favoritos', 'marcas', 'notas', 'posicao', 'planos'];
   let sb = null;
   let usuario = null;
   let timerEnvio = null;
@@ -2372,33 +2571,36 @@
   };
 
   // Dados do usuário <-> conta
-  const docLocal = () => ({ favoritos, destaques, posicao: ler('posicao', null), planos: lerPlanos() });
+  const docLocal = () => ({ favoritos, marcas, notas, destaques: destaquesCompat(), posicao: ler('posicao', null), planos: lerPlanos() });
   function aplicarDados(d) {
     favoritos = (Array.isArray(d.favoritos) ? d.favoritos : []).filter((f) => f && POR_ID[f.id]);
-    destaques = d.destaques && typeof d.destaques === 'object' ? d.destaques : {};
+    marcas = d.marcas && typeof d.marcas === 'object' ? { ...d.marcas } : migrarDestaques(d.destaques, {});
+    notas = d.notas && typeof d.notas === 'object' ? { ...d.notas } : {};
     guardarLocal('favoritos', favoritos);
-    guardarLocal('destaques', destaques);
+    guardarLocal('marcas', marcas);
+    guardarLocal('notas', notas);
     guardarLocal('planos', d.planos && typeof d.planos === 'object' ? d.planos : {});
     if (!$('#inicio').hidden) cartaoPlanos();
     if (!$('#ora-planos').hidden) mostrar(); // redesenha a tela do plano com o progresso da conta
     listarFavoritos();
     atualizarBotaoFavorito();
-    elCap.querySelectorAll('.destacado').forEach((s) => s.classList.remove('destacado'));
-    if (atual) (destaques[`${atual.id}.${atual.cap}`] || []).forEach((n) => spans(n).forEach((s) => s.classList.add('destacado')));
+    pintarCapitulo();
+    if (!$('#ora-anotacoes').hidden) mostrar();
     if ($('#biblia').hidden && d.posicao && POR_ID[d.posicao.id]) { guardarLocal('posicao', d.posicao); atualizarCartao(); }
   }
   function mesclar(remoto) {
     const favs = [];
     (remoto.favoritos || []).forEach((f) => { if (f && POR_ID[f.id] && !favs.some((x) => x.id === f.id && x.cap === f.cap)) favs.push(f); });
     favs.sort((a, b) => POR_ID[a.id].pos - POR_ID[b.id].pos || a.cap - b.cap);
-    const dest = { ...(remoto.destaques || {}) };
-    for (const [k, v] of Object.entries(destaques)) dest[k] = [...new Set([...(dest[k] || []), ...v])];
+    const marcasJuntas = { ...(remoto.marcas || migrarDestaques(remoto.destaques, {})), ...marcas }; // neste aparelho vale a cor daqui
+    const notasJuntas = { ...(remoto.notas || {}) }; // de cada versículo, fica a anotação mais recente
+    for (const [k, v] of Object.entries(notas)) if (!notasJuntas[k] || (v.em || 0) >= (notasJuntas[k].em || 0)) notasJuntas[k] = v;
     const planos = { ...(remoto.planos || {}) }; // junta os dias lidos; vale o início mais antigo
     for (const [k, e] of Object.entries(lerPlanos())) {
       const r = planos[k];
       planos[k] = !r ? e : { inicio: r.inicio < e.inicio ? r.inicio : e.inicio, feitos: [...new Set([...(r.feitos || []), ...(e.feitos || [])])].sort((a, b) => a - b) };
     }
-    return { planos, favoritos: favs, destaques: dest, posicao: ler('posicao', null) || remoto.posicao || null };
+    return { planos, favoritos: favs, marcas: marcasJuntas, notas: notasJuntas, posicao: ler('posicao', null) || remoto.posicao || null };
   }
   async function enviar() {
     if (!sb || !usuario) return;
