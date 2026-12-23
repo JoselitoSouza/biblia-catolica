@@ -1002,3 +1002,31 @@ a.btn-icone { color: inherit; text-decoration: none; }
 .cat-nav a span { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: .9rem; }
 .anot-abas button span.cat-longo { color: inherit; font-weight: inherit; margin: 0; }
 @media (max-width: 420px) { .cat-longo { display: none; } }
+/* ---------- Guia da Missa ---------- */
+.lit-links { display: inline-flex; flex-wrap: wrap; gap: .3rem 1rem; }
+.missa h1, .guia-missa h1 { margin: .4rem 0 .3rem; }
+.missa-abas { margin: .6rem 0 .8rem; }
+.missa-indice { display: flex; gap: .4rem; overflow-x: auto; padding-bottom: .3rem; margin-bottom: .6rem; scrollbar-width: thin; }
+.missa-indice button { flex: none; min-height: 38px; padding: .2rem .8rem; background: var(--painel); color: var(--texto); border: 1px solid var(--borda); border-radius: 999px; font-size: .86rem; font-weight: 600; white-space: nowrap; }
+.missa-indice button:hover { border-color: var(--acento); color: var(--acento); }
+.missa-legenda { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin: 0 0 .4rem; color: var(--suave); font-size: .84rem; }
+.missa-legenda span { display: inline-flex; align-items: center; gap: .35rem; }
+.missa-parte h2 { margin: 1.4rem 0 .3rem; font-family: var(--titulo); font-size: 1.4rem; font-weight: 600; color: var(--acento); scroll-margin-top: calc(var(--topo) + 1rem); }
+.missa-parte h2:focus { outline: none; }
+.missa-parte-desc { margin: 0 0 .7rem; color: var(--suave); font-size: .92rem; }
+.missa-passo { margin-bottom: .6rem; padding: .9rem 1rem; background: var(--painel); border: 1px solid var(--borda); border-radius: var(--r-m); box-shadow: var(--sombra); }
+.missa-passo-topo { display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
+.missa-passo h3 { margin: 0; font-size: 1.05rem; font-weight: 700; }
+.missa-postura { flex: none; padding: .15rem .6rem; border-radius: 999px; font-size: .76rem; font-weight: 700; background: var(--acento-suave); color: var(--acento); }
+.missa-postura.postura-sentado { background: rgba(120, 120, 120, .14); color: var(--suave); }
+.missa-postura.postura-joelhos { background: var(--ouro); color: #2a1d05; }
+.missa-desc { margin: .4rem 0 0; color: var(--suave); font-size: .92rem; line-height: 1.5; }
+.missa-falas { margin: .7rem 0 0; display: grid; gap: .45rem; }
+.missa-falas > div { display: flex; gap: .6rem; align-items: flex-start; }
+.missa-falas dt { flex: none; margin: 0; }
+.missa-falas dd { margin: 0; font-family: var(--fonte); line-height: 1.55; }
+.missa-falas .fala-T dd { font-weight: 700; color: var(--acento); }
+.missa-quem { display: inline-flex; align-items: center; justify-content: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; font-family: var(--ui); font-size: .78rem; font-weight: 800; background: var(--fundo); color: var(--suave); border: 1px solid var(--borda); }
+.missa-quem.quem-T { background: var(--acento); color: var(--sobre-acento); border-color: var(--acento); }
+.so-respostas .missa-falas .fala-P dd, .so-respostas .missa-falas .fala-L dd { color: var(--suave); font-size: .9rem; }
+.so-respostas .missa-falas .fala-T dd { font-size: 1.05rem; }

@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#f6f2ec" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#121110" media="(prefers-color-scheme: dark)">
 <title>Bíblia Sagrada</title>
-<link rel="stylesheet" href="css/estilo.css?v=20261223g">
+<link rel="stylesheet" href="css/estilo.css?v=20261223h">
 </head>
 <body>
 <a class="pular" id="pular" href="#inicio">Pular para o conteúdo</a>
@@ -134,6 +134,11 @@
       <span class="cartao-texto"><strong>Liturgia Diária</strong><span id="cartao-liturgia-sub">Leituras e orações da missa de hoje</span></span>
       <svg class="cartao-seta" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </a></li>
+    <li><a href="#/missa" class="cartao">
+      <span class="cartao-icone" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28"><path d="M7 4h10l-1.500 6a3.500 3.500 0 01-7 0z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 13.500V19M8.500 20h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="7" r="1.300" fill="currentColor"/></svg></span>
+      <span class="cartao-texto"><strong>Guia da Missa</strong><span>As partes da celebração e as respostas do povo</span></span>
+      <svg class="cartao-seta" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a></li>
     <li><a href="#/calendario" class="cartao">
       <span class="cartao-icone" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28"><rect x="4" y="5" width="16" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 9.500h16M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="9" cy="14" r="1.300" fill="currentColor"/><circle cx="15" cy="14" r="1.300" fill="currentColor"/></svg></span>
       <span class="cartao-texto"><strong>Calendário litúrgico</strong><span id="cartao-cal-sub">Tempos, cores, solenidades e dias de preceito</span></span>
@@ -246,6 +251,7 @@
   <section id="ora-planos" class="via planos" hidden></section>
   <section id="ora-anotacoes" class="via anotacoes" hidden></section>
   <section id="ora-catecismo" class="via catecismo" hidden></section>
+  <section id="ora-missa" class="via missa" hidden></section>
   <section id="ora-busca" class="busca" aria-labelledby="busca-h1" hidden>
     <a class="ora-voltar" href="#/biblia">← Bíblia</a>
     <h1 id="busca-h1">Buscar na Bíblia</h1>
@@ -306,7 +312,7 @@
 <main id="liturgia" class="liturgia" tabindex="-1" hidden>
   <div class="lit-topo">
     <h1>Liturgia Diária</h1>
-    <a class="lit-cal-link" href="#/calendario">Calendário litúrgico →</a>
+    <span class="lit-links"><a class="lit-cal-link" href="#/missa">Guia da Missa →</a><a class="lit-cal-link" href="#/calendario">Calendário litúrgico →</a></span>
   </div>
   <div class="lit-data">
     <label for="lit-campo-texto">Data da liturgia</label>
@@ -561,6 +567,7 @@
 <script src="dados/papas.js"></script>
 <script src="dados/planos.js?v=20261223"></script>
 <script src="dados/catecismo.js?v=20261223"></script>
-<script src="js/app.js?v=20261223g"></script>
+<script src="dados/missa.js?v=20261223"></script>
+<script src="js/app.js?v=20261223h"></script>
 </body>
 </html>

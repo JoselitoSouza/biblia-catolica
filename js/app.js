@@ -139,6 +139,7 @@
   // e, se ainda faltar espaço, encurta os nomes do menu.
   function ajustarTopo() {
     const topo = $('.topo');
+    if (!topo) return;
     topo.classList.remove('compacto', 'compacto2', 'compacto3');
     if (!matchMedia('(min-width: 800px)').matches) return;
     const cabe = () => { let soma = 0; for (const f of topo.children) if (f.offsetParent !== null && getComputedStyle(f).position !== 'absolute') soma += Math.max(f.offsetWidth, f.scrollWidth); for (const s of [$('#ref-atual'), $('#rot-conta')]) if (s.offsetParent !== null) soma += s.scrollWidth - s.clientWidth; /* texto cortado com reticências */ const cs = getComputedStyle(topo); return soma + parseFloat(cs.columnGap || 0) * (topo.children.length - 1) + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) <= topo.clientWidth; };
@@ -324,7 +325,7 @@
     }).join('');
   }
   // Mostra um dos painéis da tela Orações: a lista, uma oração, o terço interativo ou as novenas.
-  const painelOracoes = (qual) => ['ora-indice', 'ora-leitura', 'ora-terco', 'ora-novenas', 'ora-via', 'ora-lectio', 'ora-exame', 'ora-santo', 'ora-papas', 'ora-calendario', 'ora-busca', 'ora-planos', 'ora-anotacoes', 'ora-catecismo'].forEach((id) => { $('#' + id).hidden = id !== qual; });
+  const painelOracoes = (qual) => ['ora-indice', 'ora-leitura', 'ora-terco', 'ora-novenas', 'ora-via', 'ora-lectio', 'ora-exame', 'ora-santo', 'ora-papas', 'ora-calendario', 'ora-busca', 'ora-planos', 'ora-anotacoes', 'ora-catecismo', 'ora-missa'].forEach((id) => { $('#' + id).hidden = id !== qual; });
   const ICONE_SOM = '<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 010 6M18 6.500a7.500 7.500 0 010 11"/></svg>';
   // Botão que lê em voz alta o bloco indicado (seletor CSS); some se o navegador não tem voz.
   const botaoOuvir = (alvo, rotulo) => (window.speechSynthesis
@@ -507,7 +508,7 @@
     if (!ok) marcarTercoAudio(false);
   }
 
-  const oracaoGuiadaAberta = () => !$('#oracoes').hidden && ['ora-terco', 'ora-via', 'ora-lectio'].some((id) => !$('#' + id).hidden);
+  const oracaoGuiadaAberta = () => !$('#oracoes').hidden && ['ora-terco', 'ora-via', 'ora-lectio', 'ora-missa'].some((id) => !$('#' + id).hidden);
   async function prenderTela() { // mantém a tela acesa enquanto se reza
     try {
       if (!navigator.wakeLock || travaTela) return;
@@ -1028,6 +1029,63 @@
   $('#not-prox').addEventListener('click', () => irNoticia(1));
   $('#not-faixa').addEventListener('keydown', (e) => {
     if (e.key === 'ArrowLeft') { e.preventDefault(); irNoticia(-1); } else if (e.key === 'ArrowRight') { e.preventDefault(); irNoticia(1); }
+  });
+
+  // ---------- Guia da Missa ----------
+  // As partes vêm de dados/missa.js. Dois modos: o guia completo (explicação, postura e diálogos)
+  // e "só as respostas", mais enxuto, para acompanhar durante a celebração. A tela fica acesa.
+  const MISSA = window.MISSA || [];
+  const POSTURA = { pe: 'De pé', sentado: 'Sentados', joelhos: 'De joelhos' };
+  const QUEM = { P: 'Sacerdote', L: 'Leitor', T: 'Todos' };
+  let missaModo = ler('missaModo', 'completo') === 'respostas' ? 'respostas' : 'completo';
+  function mostrarMissa() {
+    pararAudio();
+    limparSelecao();
+    alternarTela('oracoes');
+    painelOracoes('ora-missa');
+    $('#titulo-tela').textContent = 'Guia da Missa';
+    $('#menu-oracoes').removeAttribute('aria-current');
+    const resp = missaModo === 'respostas';
+    let html = '<a class="ora-voltar" href="#/">← Início</a><h1>Guia da Missa</h1>'
+      + '<p class="ora-desc">As partes da celebração, o sentido de cada uma, a postura da assembleia e as respostas do povo. Durante a missa, deixe o celular no silencioso; a tela fica acesa enquanto este guia estiver aberto.</p>'
+      + '<div class="anot-abas missa-abas" role="tablist" aria-label="Forma de exibir">'
+      + `<button type="button" role="tab" aria-selected="${!resp}" data-missa-modo="completo">Guia completo</button>`
+      + `<button type="button" role="tab" aria-selected="${resp}" data-missa-modo="respostas">Só as respostas</button></div>`
+      + '<nav class="missa-indice" aria-label="Partes da missa">'
+      + MISSA.map((p, i) => `<button type="button" data-ir="missa-parte-${i}">${i + 1}. ${escHtml(p.parte)}</button>`).join('') + '</nav>'
+      + '<div class="missa-legenda" aria-hidden="true"><span><b class="missa-quem quem-P">S</b> Sacerdote</span><span><b class="missa-quem quem-L">L</b> Leitor</span><span><b class="missa-quem quem-T">T</b> Todos</span></div>';
+    MISSA.forEach((p, i) => {
+      html += `<section class="missa-parte${resp ? ' so-respostas' : ''}" aria-labelledby="missa-parte-${i}"><h2 id="missa-parte-${i}" tabindex="-1">${i + 1}. ${escHtml(p.parte)}</h2>`
+        + (resp ? '' : `<p class="missa-parte-desc">${escHtml(p.desc)}</p>`);
+      for (const s of p.passos) {
+        if (resp && !s.falas.some((f) => f[0] === 'T')) continue;
+        html += `<article class="missa-passo"><div class="missa-passo-topo"><h3>${escHtml(s.nome)}</h3><span class="missa-postura postura-${s.postura}">${POSTURA[s.postura]}</span></div>`
+          + (resp ? '' : `<p class="missa-desc">${escHtml(s.desc)}</p>`);
+        if (s.falas.length) {
+          html += '<dl class="missa-falas">' + s.falas.map(([q, t]) => `<div class="fala-${q}"><dt><b class="missa-quem quem-${q}" aria-label="${QUEM[q]}">${q === 'P' ? 'S' : q}</b></dt><dd>${escHtml(t)}</dd></div>`).join('') + '</dl>';
+        }
+        html += '</article>';
+      }
+      html += '</section>';
+    });
+    html += '<p class="cat-nota">Respostas segundo o Missal Romano em uso no Brasil. Em algumas partes o sacerdote pode escolher outras fórmulas, e os cantos variam conforme a comunidade.</p>';
+    $('#ora-missa').innerHTML = html;
+    document.title = 'Guia da Missa';
+    prenderTela();
+    window.scrollTo(0, 0);
+    if (!primeira) { $('#anuncio').textContent = 'Guia da Missa'; $('#oracoes').focus({ preventScroll: true }); }
+  }
+  $('#ora-missa').addEventListener('click', (e) => {
+    const m = e.target.closest('[data-missa-modo]');
+    if (m) {
+      missaModo = m.dataset.missaModo;
+      guardarLocal('missaModo', missaModo);
+      mostrarMissa();
+      $(`#ora-missa [data-missa-modo="${missaModo}"]`).focus();
+      return;
+    }
+    const ir = e.target.closest('[data-ir]');
+    if (ir) { const h = document.getElementById(ir.dataset.ir); h.scrollIntoView({ block: 'start' }); h.focus({ preventScroll: true }); }
   });
 
   // ---------- Catecismo ----------
@@ -1956,7 +2014,7 @@
   }
 
   async function mostrar() {
-    if (!/^#\/(terco|via-sacra|lectio)(\/|$)/.test(location.hash)) soltarTela();
+    if (!/^#\/(terco|via-sacra|lectio|missa)(\/|$)/.test(location.hash)) soltarTela();
     if (!/^#\/lectio(\/|$)/.test(location.hash)) pararSilencio();
     const lit = /^#\/liturgia(?:\/(\d{4}-\d{2}-\d{2}))?$/.exec(location.hash);
     if (lit) { mostrarLiturgia(lit[1]); return; }
@@ -1964,6 +2022,7 @@
     if (cal) { mostrarCalendario(cal[1]); return; }
     if (location.hash === '#/terco') { mostrarTerco(); return; }
     if (location.hash === '#/anotacoes') { mostrarAnotacoes(); return; }
+    if (location.hash === '#/missa') { mostrarMissa(); return; }
     const cat = /^#\/catecismo(?:\/([a-z0-9-]+))?(\?qa)?$/.exec(location.hash);
     if (cat) { mostrarCatecismo(cat[1], !!cat[2]); return; }
     const pla = /^#\/planos(?:\/([a-z]+)(?:\/(\d{1,3}))?)?$/.exec(location.hash);
