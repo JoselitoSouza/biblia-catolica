@@ -946,3 +946,32 @@ a.btn-icone { color: inherit; text-decoration: none; }
 .acoes-versiculo .paleta-marca .cor-azul { background: var(--m-azul); }
 .acoes-versiculo .paleta-marca .cor-rosa { background: var(--m-rosa); }
 .acoes-versiculo .paleta-marca .cor-roxo { background: var(--m-roxo); }
+/* ---------- Versículo como imagem ---------- */
+.dlg-imagem { width: min(56rem, 100vw); }
+.img-corpo { display: grid; gap: 1rem; padding: .3rem 1.1rem 1.2rem; }
+.img-previa { display: block; width: auto; max-width: 100%; max-height: 46dvh; margin: 0 auto; border-radius: 14px; box-shadow: var(--sombra-forte); }
+.img-rotulo { margin: 0 0 .4rem; font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--suave); }
+.img-formatos { display: flex; gap: .4rem; margin-bottom: .9rem; }
+.img-formatos button { flex: 1; min-height: 44px; padding: .2rem .4rem; background: var(--fundo); color: var(--texto); border: 1px solid var(--borda); border-radius: var(--r-p); font-weight: 600; font-size: .9rem; }
+.img-formatos button small { color: var(--suave); font-weight: 500; }
+.img-formatos button[aria-pressed="true"] { border-color: var(--acento); background: var(--acento-suave); color: var(--acento); }
+.img-fundos { display: flex; gap: .6rem; margin-bottom: 1rem; }
+.img-fundo { width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 2px solid var(--borda); }
+.img-fundo[aria-pressed="true"] { border-color: var(--acento); box-shadow: 0 0 0 3px var(--acento-suave); }
+.img-fundo-vinho { background: linear-gradient(160deg, #8a2636, #2e0a12); }
+.img-fundo-noite { background: linear-gradient(160deg, #24345e, #0a1024); }
+.img-fundo-oliva { background: linear-gradient(160deg, #3c5a45, #142219); }
+.img-fundo-ceu { background: linear-gradient(160deg, #7fa7cf, #2f557f); }
+.img-fundo-creme { background: linear-gradient(160deg, #fbf5e8, #ead7ae); }
+.img-acoes { display: flex; flex-wrap: wrap; gap: .5rem; }
+.img-acoes > * { flex: 1 1 auto; justify-content: center; }
+.img-acoes [hidden] { display: none; }
+.img-corpo .dica:empty { display: none; }
+@media (min-width: 800px) {
+  .img-corpo { grid-template-columns: minmax(0, 1fr) 17rem; align-items: center; }
+  .img-previa { max-height: min(34rem, 70dvh); }
+}
+.vers-acoes { display: grid; grid-template-columns: 1fr 1fr; }
+.vers-acoes #vers-ler { grid-column: 1 / -1; }
+@media (min-width: 560px) { .vers-acoes { grid-template-columns: 1fr 1fr 1fr; } .vers-acoes #vers-ler { grid-column: auto; } }
+.vers-acoes svg { flex: none; }

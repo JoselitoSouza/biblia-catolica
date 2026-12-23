@@ -2229,6 +2229,140 @@
   $('#acao-compartilhar').addEventListener('click', () => { navigator.share({ text: textoSelecao() }).catch(() => {}); });
   $('#acao-ouvir').addEventListener('click', () => { const n = selecionados()[0]; limparSelecao(); ouvir(n); });
 
+  // ---------- Versículo como imagem (WhatsApp, Instagram) ----------
+  // A imagem é desenhada aqui mesmo, num <canvas>, e compartilhada como arquivo PNG.
+  const FORMATOS_IMG = { post: [1080, 1350], quadrado: [1080, 1080], story: [1080, 1920] };
+  const FUNDOS_IMG = {
+    vinho: { a: '#8a2636', b: '#2e0a12', texto: '#fbf3ea', ref: '#e8c77a', suave: 'rgba(251,243,234,.62)' },
+    noite: { a: '#24345e', b: '#0a1024', texto: '#f2f4fb', ref: '#e2c47a', suave: 'rgba(242,244,251,.6)' },
+    oliva: { a: '#3c5a45', b: '#142219', texto: '#f3f1e6', ref: '#e6cd86', suave: 'rgba(243,241,230,.6)' },
+    ceu: { a: '#7fa7cf', b: '#2f557f', texto: '#ffffff', ref: '#fff1c4', suave: 'rgba(255,255,255,.72)' },
+    creme: { a: '#fbf5e8', b: '#ead7ae', texto: '#3a2a1a', ref: '#8a2636', suave: 'rgba(58,42,26,.6)' },
+  };
+  const NOME_FUNDO = { vinho: 'Vinho', noite: 'Azul noite', oliva: 'Verde oliva', ceu: 'Céu', creme: 'Creme' };
+  let imgDados = null, imgCortado = false; // { texto, ref, rotulo }
+  let imgFormato = ler('imgFormato', 'post'), imgFundo = ler('imgFundo', 'vinho');
+  if (!FORMATOS_IMG[imgFormato]) imgFormato = 'post';
+  if (!FUNDOS_IMG[imgFundo]) imgFundo = 'vinho';
+  const FONTE_IMG = 'Georgia, "Iowan Old Style", "Noto Serif", "Times New Roman", serif';
+  const UI_IMG = 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+  function quebrarLinhas(ctx, texto, largura) {
+    const linhas = [];
+    let linha = '';
+    for (const p of texto.split(/\s+/)) {
+      const tenta = linha ? linha + ' ' + p : p;
+      if (ctx.measureText(tenta).width > largura && linha) { linhas.push(linha); linha = p; } else linha = tenta;
+    }
+    if (linha) linhas.push(linha);
+    return linhas;
+  }
+  function desenharImagem(cv) {
+    const [W, H] = FORMATOS_IMG[imgFormato], f = FUNDOS_IMG[imgFundo];
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d');
+    const g = ctx.createLinearGradient(0, 0, W * 0.4, H);
+    g.addColorStop(0, f.a); g.addColorStop(1, f.b);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    const luz = ctx.createRadialGradient(W * 0.85, H * 0.08, 0, W * 0.85, H * 0.08, W * 0.9); // brilho suave no alto
+    luz.addColorStop(0, 'rgba(255,255,255,.16)'); luz.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = luz; ctx.fillRect(0, 0, W, H);
+    const margem = 96, largura = W - margem * 2;
+    const topo = imgFormato === 'story' ? 300 : 150, base = H - (imgFormato === 'story' ? 300 : 150);
+    ctx.textBaseline = 'alphabetic';
+    // rótulo e aspas grandes
+    ctx.fillStyle = f.ref;
+    ctx.font = `700 30px ${UI_IMG}`;
+    ctx.letterSpacing = '6px';
+    if (imgDados.rotulo) ctx.fillText(imgDados.rotulo.toUpperCase(), margem, topo);
+    ctx.letterSpacing = '0px';
+    ctx.globalAlpha = 0.28;
+    ctx.font = `700 260px ${FONTE_IMG}`;
+    ctx.fillText('“', margem - 14, topo + (imgDados.rotulo ? 230 : 190));
+    ctx.globalAlpha = 1;
+    // texto: o maior tamanho que couber
+    const caixaTopo = topo + (imgDados.rotulo ? 120 : 80), caixaAltura = base - 170 - caixaTopo;
+    let tam = { story: 96, quadrado: 80, post: 88 }[imgFormato], linhas = [], alt = 0;
+    for (; tam >= 40; tam -= 2) {
+      ctx.font = `400 ${tam}px ${FONTE_IMG}`;
+      linhas = quebrarLinhas(ctx, imgDados.texto, largura);
+      alt = linhas.length * tam * 1.38;
+      if (alt <= caixaAltura) break;
+    }
+    imgCortado = alt > caixaAltura;
+    if (alt > caixaAltura) { // texto longo demais: corta com reticências
+      const cabem = Math.max(1, Math.floor(caixaAltura / (tam * 1.38)));
+      linhas = linhas.slice(0, cabem);
+      linhas[cabem - 1] = linhas[cabem - 1].replace(/[\s,.;:!?]*\S*$/, '') + '…';
+      alt = linhas.length * tam * 1.38;
+    }
+    ctx.fillStyle = f.texto;
+    let y = caixaTopo + (caixaAltura - alt) / 2 + tam;
+    for (const l of linhas) { ctx.fillText(l, margem, y); y += tam * 1.38; }
+    // referência, com um traço dourado
+    y += 26;
+    ctx.fillStyle = f.ref;
+    ctx.fillRect(margem, y - 14, 64, 4);
+    ctx.font = `700 40px ${UI_IMG}`;
+    ctx.fillText(imgDados.ref, margem + 86, y);
+    // rodapé
+    ctx.fillStyle = f.suave;
+    ctx.font = `500 28px ${UI_IMG}`;
+    ctx.fillText('Bíblia Sagrada', margem, base + 60);
+    ctx.textAlign = 'right';
+    ctx.font = `400 26px ${UI_IMG}`;
+    ctx.fillText((location.host + location.pathname).replace(/\/(index\.html)?$/, ''), W - margem, base + 60);
+    ctx.textAlign = 'left';
+  }
+  const dlgImagem = $('#dlg-imagem');
+  function atualizarImagem() {
+    desenharImagem($('#img-previa'));
+    $('#img-estado').textContent = imgCortado ? `O trecho é longo e a imagem mostra só o começo. Selecione menos versículos${imgFormato === 'story' ? '' : ' ou use o formato Story'}.` : '';
+    document.querySelectorAll('#img-formatos [data-formato]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.formato === imgFormato)));
+    document.querySelectorAll('#img-fundos [data-fundo]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.fundo === imgFundo)));
+    $('#img-previa').setAttribute('aria-label', `Prévia da imagem: “${imgDados.texto}” ${imgDados.ref}. Fundo ${NOME_FUNDO[imgFundo].toLowerCase()}.`);
+  }
+  function abrirImagem(texto, ref, rotulo) {
+    imgDados = { texto, ref, rotulo: rotulo || '' };
+    const podeArquivo = !!(navigator.canShare && navigator.canShare({ files: [new File([''], 'x.png', { type: 'image/png' })] }));
+    $('#img-compartilhar').hidden = !podeArquivo;
+    $('#img-baixar').className = podeArquivo ? 'btn-secundario' : 'btn-primario';
+    atualizarImagem();
+    dlgImagem.showModal();
+  }
+  const nomeArquivoImg = () => 'versiculo-' + semAcento(imgDados.ref).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.png';
+  const blobImagem = () => new Promise((ok, erro) => $('#img-previa').toBlob((b) => (b ? ok(b) : erro(new Error('Sem imagem'))), 'image/png'));
+  $('#img-formatos').addEventListener('click', (e) => { const b = e.target.closest('[data-formato]'); if (!b) return; imgFormato = b.dataset.formato; guardarLocal('imgFormato', imgFormato); atualizarImagem(); });
+  $('#img-fundos').addEventListener('click', (e) => { const b = e.target.closest('[data-fundo]'); if (!b) return; imgFundo = b.dataset.fundo; guardarLocal('imgFundo', imgFundo); atualizarImagem(); });
+  $('#img-compartilhar').addEventListener('click', async () => {
+    try {
+      const arq = new File([await blobImagem()], nomeArquivoImg(), { type: 'image/png' });
+      await navigator.share({ files: [arq], title: imgDados.ref });
+      dlgImagem.close();
+    } catch (e) {
+      if (e && e.name === 'AbortError') return; // a pessoa desistiu
+      $('#img-estado').textContent = 'Não foi possível compartilhar. Use “Baixar imagem” e envie pela galeria.';
+    }
+  });
+  $('#img-baixar').addEventListener('click', async () => {
+    try {
+      const url = URL.createObjectURL(await blobImagem());
+      const a = document.createElement('a');
+      a.href = url; a.download = nomeArquivoImg();
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      $('#img-estado').textContent = 'Imagem baixada ✓';
+      anunciar('Imagem baixada');
+    } catch { $('#img-estado').textContent = 'Não foi possível gerar a imagem.'; }
+  });
+  // Nome completo do livro na imagem (Jo 3,16 → João 3,16)
+  const refImagem = (nums) => referencia(nums).replace(/^\S+/, atual.id === 'PSA' ? 'Salmo' : POR_ID[atual.id].nome);
+  $('#acao-imagem').addEventListener('click', () => {
+    const nums = selecionados();
+    abrirImagem(limparAspas(nums.map(textoVersiculo).join(' ')), refImagem(nums));
+  });
+  $('#vers-imagem').addEventListener('click', () => { if (versiculoHoje) abrirImagem(versiculoHoje.texto, versiculoHoje.ref, 'Versículo do dia'); });
+
+
   // ---------- Leitura em voz alta ----------
   const sintese = window.speechSynthesis;
   // modo 'biblia': lê os versículos do capítulo aberto; modo 'texto': lê uma lista de trechos (orações, terço, novena, Via-Sacra).
