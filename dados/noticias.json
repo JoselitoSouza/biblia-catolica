@@ -1,7 +1,21 @@
 {
- "atualizado": "2026-12-26T22:50:08.437Z",
+ "atualizado": "2026-12-27T10:26:46.577Z",
  "fonte": "Vatican News",
  "itens": [
+  {
+   "titulo": "Hebdomada Papae, o boletim em latim do Vatican News",
+   "link": "https://www.vaticannews.va/pt/vaticano/news/2026-12/hebdomada-papae-boletim-em-latim-do-vatican-news-27-12-2026.html",
+   "data": "2026-12-27T10:01:00.000Z",
+   "resumo": "No boletim desta edição: a audiência anual do Papa com a Cúria Romana; no Angelus, Leão XIV fala sobre a trégua entre a Rússia e a Ucrânia: que as armas realmente se calem.",
+   "imagem": "https://www.vaticannews.va/content/dam/vaticannews/multimedia/2019/09/21/2019.09.21%20Foto%20per%20notiziario%20in%20latino%2004.jpg/_jcr_content/renditions/cq5dam.thumbnail.cropped.750.422.jpeg"
+  },
+  {
+   "titulo": "“O Natal além da Praça – uma viagem pelos presépios e árvores de Natal do Vaticano”",
+   "link": "https://www.vaticannews.va/pt/vaticano/news/2026-12/natal-praca-viagem-presepios-arvores-vaticano-documentario.html",
+   "data": "2026-12-27T07:30:00.000Z",
+   "resumo": "Um documentário em colaboração entre o Governadorato do Estado da Cidade do Vaticano e o Dicastério para a Comunicação.",
+   "imagem": "https://www.vaticannews.va/content/dam/vaticannews/agenzie/images/srv/2026/12/07/2026-12-07--inaugurazione-e-accensione-albero-di-natale-in-piazz/1796667129804.JPG/_jcr_content/renditions/cq5dam.thumbnail.cropped.750.422.jpeg"
+  },
   {
    "titulo": "Kulbokas: encerrada a trégua na Ucrânia, mísseis atingem Kiev. No Natal, a visita Zaporizhzhia",
    "link": "https://www.vaticannews.va/pt/vaticano/news/2026-12/nuncio-ucrania-fim-tregua-natal-visita-zaporizhzhia.html",
@@ -43,20 +57,6 @@
    "data": "2026-12-26T10:39:08.000Z",
    "resumo": "Em Angola, a tradicional mensagem Urbi et Orbi do Papa Leão XIV, por ocasião da solenidade do Natal, proferida nesta sexta-feira, 25 de dezembro, foi recebida com grande entusiasmo…",
    "imagem": "https://www.vaticannews.va/content/dam/vaticannews/multimedia/2026/dicembre/26/gnfhn.jpg/_jcr_content/renditions/cq5dam.thumbnail.cropped.750.422.jpeg"
-  },
-  {
-   "titulo": "Reflexão para o Domingo Dia da Sagrada Família",
-   "link": "https://www.vaticannews.va/pt/igreja/news/2026-12/reflexao-domingo-dia-sagrada-familia.html",
-   "data": "2026-12-26T07:03:00.000Z",
-   "resumo": "O perdão dos pecados acontece por causa de uma atitude de amor para com os pais, pois o lar, Igreja doméstica, voltou a ser o local do encontro com Deus.",
-   "imagem": "https://www.vaticannews.va/content/dam/vaticannews/multimedia/2018/12/28/26509607092_ac2b903219_bAEM.jpg/_jcr_content/renditions/cq5dam.thumbnail.cropped.750.422.jpeg"
-  },
-  {
-   "titulo": "Antonio Cardoso na Canção e a Prece: Um lar abençoado",
-   "link": "https://www.vaticannews.va/pt/igreja/news/2026-12/antonio-cardoso-cancao-prece-lar-abencoado.html",
-   "data": "2026-12-26T07:00:00.000Z",
-   "resumo": "O cantor, compositor e catequista está presente no Programa Brasileiro da Rádio Vaticano todos os domingos com o espaço especial intitulado \"A Canção e a Prece\". No programa de…",
-   "imagem": "https://www.vaticannews.va/content/dam/vaticannews/multimedia/2021/12/26/famiglia.jpg/_jcr_content/renditions/cq5dam.thumbnail.cropped.750.422.jpeg"
   }
  ]
 }
