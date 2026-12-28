@@ -202,22 +202,16 @@
   }).join('');
 
   function renderizarLiturgia(d) {
-    const l = d.leituras || {}, o = d.oracoes || {}, a = d.antifonas || {};
+    const l = d.leituras || {}; // só as leituras: antífonas e orações da missa não são exibidas
     const cor = String(d.cor || '').trim();
     const corCss = CORES_LITURGICAS[cor.toLowerCase()];
     let html = `<p class="lit-dia">${escHtml(d.liturgia || '')}</p>`;
     if (cor) html += `<p class="lit-cor">${corCss ? `<span class="lit-cor-amostra" style="background:${corCss}" aria-hidden="true"></span>` : ''}Cor litúrgica: <strong>${escHtml(cor)}</strong></p>`;
-    html += blocoTexto('Antífona de entrada', a.entrada)
-      + blocoTexto('Oração do dia', o.coleta)
-      + blocoLeitura('Primeira leitura', l.primeiraLeitura)
+    html += blocoLeitura('Primeira leitura', l.primeiraLeitura)
       + blocoLeitura('Salmo responsorial', l.salmo)
       + blocoLeitura('Segunda leitura', l.segundaLeitura)
       + blocoLeitura('Evangelho', l.evangelho)
-      + blocosExtras(l.extras, 'Leitura')
-      + blocoTexto('Oração sobre as oferendas', o.oferendas)
-      + blocoTexto('Antífona da comunhão', a.comunhao)
-      + blocoTexto('Oração depois da comunhão', o.comunhao)
-      + blocosExtras(o.extras, 'Oração');
+      + blocosExtras(l.extras, 'Leitura');
     $('#lit-corpo').innerHTML = html;
   }
   const liturgias = {}; // liturgias já carregadas nesta sessão, por data (AAAA-MM-DD)
