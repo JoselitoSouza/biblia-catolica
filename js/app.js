@@ -1255,11 +1255,11 @@
       const ant = CATEQUESE[i - 1], prox = CATEQUESE[i + 1];
       el.innerHTML = '<a class="ora-voltar" href="#/catequese">← Lições</a>'
         + `<p class="sobrelinha">Lição ${i + 1} de ${CATEQUESE.length}</p><h1>${escHtml(l.titulo)}</h1>`
-        + `<div class="cq-acoes">${botaoOuvir('#cq-historia', l.titulo)}<a class="btn-secundario" href="${linkRef(l.ref)}">Ler na Bíblia: ${escHtml(nomeRef(l.ref))}</a></div>`
-        + `<div id="cq-historia" class="cq-historia">${l.historia.map((p) => `<p>${escHtml(p)}</p>`).join('')}</div>`
+        + `<div class="cq-acoes">${botaoOuvir('#ora-catequese .cq-licao', l.titulo)}<a class="btn-secundario" href="${linkRef(l.ref)}">Ler na Bíblia: ${escHtml(nomeRef(l.ref))}</a></div>`
+        + '<div class="cq-licao">' + `<div id="cq-historia" class="cq-historia">${l.historia.map((p) => `<p>${escHtml(p)}</p>`).join('')}</div>`
         + `<section class="cq-caixa cq-lembrar"><h2>Para lembrar</h2><p>${escHtml(l.lembrar)}</p></section>`
         + `<section class="cq-caixa cq-rezar"><h2>Vamos rezar</h2><p>${escHtml(l.oracao)}</p></section>`
-        + `<section class="cq-caixa cq-conversa"><h2>Para conversar em família</h2><p>${escHtml(l.conversa)}</p></section>`
+        + `<section class="cq-caixa cq-conversa"><h2>Para conversar em família</h2><p>${escHtml(l.conversa)}</p></section></div>`
         + '<section class="cq-quiz-sec"><h2>Vamos ver se você entendeu?</h2>'
         + `<div id="cq-quiz" class="quiz via-cartao"><button type="button" class="btn-primario" data-cq-iniciar>Responder ${l.quiz.length} perguntas</button></div></section>`
         + '<nav class="cq-nav" aria-label="Outras lições">'
@@ -1356,7 +1356,7 @@
       + `<button type="button" role="tab" aria-selected="${catModo === 'resumo'}" data-modo="resumo">Resumo</button>`
       + `<button type="button" role="tab" aria-selected="${catModo === 'qa'}" data-modo="qa">Perguntas<span class="cat-longo"> e respostas</span> <span>${t.qa.length}</span></button></div>`
       + corpo
-      + `<div class="cat-rodape">${catModo === 'resumo' ? botaoOuvir('#cat-corpo', t.titulo) : ''}<a class="btn-secundario" href="${CAT_OFICIAL}${t.pag}" target="_blank" rel="noopener">Ler no texto oficial ↗</a></div></div>`
+      + `<div class="cat-rodape">${catModo === 'resumo' ? botaoOuvir('#ora-catecismo .cat-tema', t.titulo) : ''}<a class="btn-secundario" href="${CAT_OFICIAL}${t.pag}" target="_blank" rel="noopener">Ler no texto oficial ↗</a></div></div>`
       + '<nav class="cat-nav" aria-label="Outros temas">'
       + (ant ? `<a class="btn-secundario" href="#/catecismo/${ant.id}"><small>← Anterior</small><span>${escHtml(ant.titulo)}</span></a>` : '<span></span>')
       + (prox ? `<a class="btn-secundario" href="#/catecismo/${prox.id}"><small>Próximo →</small><span>${escHtml(prox.titulo)}</span></a>` : '<span></span>')
@@ -2810,7 +2810,7 @@
   // textos longos são divididos em frases, porque alguns navegadores cortam falas compridas.
   function trechosDe(alvo) {
     const lista = [];
-    alvo.querySelectorAll('h1, .nov-tema, .terco-titulo, .ora-hoje, .ora-texto h2, .ora-texto p, .ora-texto li').forEach((el) => {
+    alvo.querySelectorAll('h1, .nov-tema, .terco-titulo, .ora-hoje, .ora-texto h2, .ora-texto p, .ora-texto li, .cat-resumo p, .cq-licao h2, .cq-licao p').forEach((el) => {
       const c = document.createElement('div');
       c.innerHTML = el.innerHTML.replace(/<br\s*\/?>/gi, '\n');
       c.querySelectorAll('a').forEach((a) => { if (!/^#\/oracoes/.test(a.getAttribute('href') || '')) a.remove(); });
