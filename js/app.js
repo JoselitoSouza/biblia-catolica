@@ -1873,7 +1873,7 @@
     }
     const rot = $('#vers-compartilhar span');
     rot.textContent = 'Copiado ✓'; anunciar('Versículo copiado');
-    setTimeout(() => { rot.textContent = 'Compartilhar'; }, 1600);
+    setTimeout(() => { rot.textContent = 'Enviar texto'; }, 1600);
   });
 
   // ---------- Calendário litúrgico ----------
